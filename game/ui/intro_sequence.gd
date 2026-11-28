@@ -149,7 +149,7 @@ func _enter_beat(index: int) -> void:
 	elapsed = 0.0
 	_draw_beat_text(beat)
 	_configure_camera(beat)
-	if phase == "walkout":
+	if phase == "handover":
 		_start_walkout(beat)
 	_stage.queue_redraw()
 
@@ -175,6 +175,10 @@ func _configure_camera(beat: Dictionary) -> void:
 		"corridor_push":
 			_map_holder.visible = false
 			_fade.color.a = 0.0
+		"stage":
+			# 厕所小景是整屏画的（盖住走廊），所以底子要黑、地图要藏。
+			_map_holder.visible = false
+			_fade.color.a = 1.0
 		_:
 			_map_holder.visible = false
 			_fade.color.a = 1.0
@@ -239,12 +243,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		skip_all()
 
 
-## 推进一拍的时间。delta 累积到本拍时长就换下一拍；walkout 里同时推角色。
+## 推进一拍的时间。delta 累积到本拍时长就换下一拍；handover 里同时把角色往右推。
 func _tick(delta: float) -> void:
 	if done or beats.is_empty():
 		return
 	elapsed += delta
-	if phase == "walkout":
+	if phase == "handover":
 		_advance_walkout(delta)
 	if phase == "alarm":
 		_alarm_t += delta
@@ -320,12 +324,119 @@ func draw_stage(canvas: CanvasItem) -> void:
 	match phase:
 		"bell":
 			_draw_bell(canvas)
-		"toilet":
+		"toilet", "alarm", "leave", "walkout":
 			_draw_toilet(canvas)
-		"alarm":
-			_draw_alarm(canvas)
 		"overview":
 			_draw_route(canvas)
+
+
+## 厕所：一整间（不是小贴图）。昏暗瓷砖墙、小便池、三扇隔间门、一盏快坏的日光灯，
+## 三个人挤在灯下抽烟；警铃之后两个先走，剩下那个（玩家）才慢慢走出去。
+func _draw_toilet(canvas: CanvasItem) -> void:
+	var area := Rect2(_origin, Vector2(384, 216))
+	# 墙：深色瓷砖 + 缝
+	canvas.draw_rect(area, Color("#16202a"), true)
+	var tile_y := area.position.y + 8.0
+	var row := 0
+	while tile_y < area.position.y + 150.0:
+		var tile_x := area.position.x + (0.0 if row % 2 == 0 else 8.0)
+		while tile_x < area.end.x:
+			canvas.draw_rect(Rect2(tile_x, tile_y, 7, 1), Color("#1f2c37"), true)
+			tile_x += 16.0
+		tile_y += 8.0
+		row += 1
+	# 地：湿的，一条反光
+	canvas.draw_rect(Rect2(area.position.x, area.position.y + 150.0, 384, 66), Color("#111a21"), true)
+	canvas.draw_rect(Rect2(area.position.x, area.position.y + 151.0, 384, 1), Color("#2b3b4a"), true)
+	canvas.draw_rect(Rect2(area.position.x + 120, area.position.y + 168, 150, 1), Color("#1f2f3a"), true)
+	# 左侧三个小便池
+	for index in range(3):
+		var urinal := area.position + Vector2(18 + index * 26, 96)
+		canvas.draw_rect(Rect2(urinal, Vector2(16, 26)), Color("#16222b"), true)
+		canvas.draw_rect(Rect2(urinal, Vector2(16, 26)), Color("#2b3b4a"), false, 1.0)
+		canvas.draw_rect(Rect2(urinal + Vector2(7, 22), Vector2(2, 3)), Color("#3d566e"), true)
+	# 右侧三扇隔间门（最后一格门敞着，里面是马桶）
+	for index in range(3):
+		var door := Rect2(area.position + Vector2(268 + index * 36, 44), Vector2(32, 74))
+		canvas.draw_rect(door, Color("#101820"), true)
+		canvas.draw_rect(door, Color("#2b3b4a"), false, 1.0)
+		canvas.draw_rect(Rect2(door.position + Vector2(26, 38), Vector2(3, 3)), Color("#3d566e"), true)
+	canvas.draw_rect(Rect2(area.position + Vector2(268, 118), Vector2(32, 32)), Color("#0a1016"), true)
+	canvas.draw_rect(Rect2(area.position + Vector2(276, 128), Vector2(14, 12)), Color("#1b2734"), true)
+	canvas.draw_rect(Rect2(area.position + Vector2(276, 128), Vector2(14, 12)), Color("#2b3b4a"), false, 1.0)
+	# 右边那道门：门外是走廊（冷一点的光），两个人从这里出去
+	canvas.draw_rect(Rect2(area.position + Vector2(356, 52), Vector2(28, 100)), Color("#1a2833"), true)
+	canvas.draw_rect(Rect2(area.position + Vector2(356, 52), Vector2(2, 100)), Color("#33454f"), true)
+	# 顶上那盏快坏的日光灯（闪）+ 光锥。灯管画在 y=22：更靠上会被信箱条压住。
+	var flicker := 0.25 if fmod(elapsed * 7.0, 3.0) > 2.55 else 1.0
+	canvas.draw_rect(Rect2(area.position + Vector2(148, 22), Vector2(84, 4)),
+		Color(0.9, 0.93, 0.85, 0.7 * flicker), true)
+	canvas.draw_colored_polygon(PackedVector2Array([
+		area.position + Vector2(148, 26), area.position + Vector2(232, 26),
+		area.position + Vector2(268, 168), area.position + Vector2(112, 168),
+	]), Color(0.82, 0.88, 0.8, 0.06 * flicker))
+
+	# 人：按拍子决定画面里有谁
+	match phase:
+		"toilet", "alarm":
+			# 三个人挤在灯下：靠墙仰头的、蹲在桶上的、弓背叼烟的（高度与斜度都不一样）
+			_person(canvas, area.position + Vector2(156, 122), 1.0, 0.0)
+			_person(canvas, area.position + Vector2(178, 130), 0.84, 0.18)
+			_person(canvas, area.position + Vector2(200, 124), 0.96, -0.12)
+			# 三根烟 + 烟丝 + 中间的「…」
+			_ember(canvas, area.position + Vector2(166, 108), 0.9)
+			_ember(canvas, area.position + Vector2(188, 116), 0.7)
+			_ember(canvas, area.position + Vector2(212, 106), 1.0)
+			for index in range(3):
+				var base := area.position + Vector2(166 + index * 23, 104 - index * 2)
+				for puff in range(3):
+					var t := fmod(elapsed * 0.6 + float(puff) / 3.0, 1.0)
+					var pos := base + Vector2(2.0 * sin((t + float(index)) * 5.0) + float(puff), -14.0 * t)
+					canvas.draw_rect(Rect2(pos, Vector2(1, 1)),
+						Color(0.8, 0.84, 0.86, (1.0 - t) * 0.35), true)
+			for index in range(3):
+				canvas.draw_rect(Rect2(area.position + Vector2(182 + index * 5, 88), Vector2(2, 2)),
+					Color(0.72, 0.78, 0.82, 0.55), true)
+		"leave":
+			# 玩家（靠墙那个）还站在原地；另外两个骂骂咧咧往右门口走，烟头掉在地上
+			_person(canvas, area.position + Vector2(150, 118), 1.0, 0.0)
+			var leave := clampf(elapsed / 2.2, 0.0, 1.0)
+			for index in range(2):
+				var from := area.position + Vector2(178 + index * 22, 128)
+				var to := area.position + Vector2(372, 150)
+				_person(canvas, from.lerp(to, leave), 0.9, 0.2 * leave)
+			for index in range(2):
+				var drop := clampf((elapsed - 0.15 - 0.15 * index) / 0.5, 0.0, 1.0)
+				var butt := area.position + Vector2(182 + index * 22, 122 + 30 * drop)
+				canvas.draw_rect(Rect2(butt, Vector2(2, 2)),
+					Color(EMBER.r, EMBER.g, EMBER.b, 1.0 - 0.5 * drop), true)
+		"walkout":
+			# 只剩他一个：先站住，再慢慢朝右门口走，走出画面
+			var step := clampf((elapsed - 0.8) / 1.8, 0.0, 1.0)
+			var walk_at := area.position + Vector2(156, 122) + Vector2(150.0, 30.0) * step
+			_person(canvas, walk_at, 1.0, 0.1)
+			canvas.draw_rect(Rect2(walk_at + Vector2(-1, -4), Vector2(2, 2)), Color(EMBER.r, EMBER.g, EMBER.b, 0.8), true)
+
+	# 警铃之后：整间厕所被红闪压下来
+	if phase == "alarm":
+		var pulse := 0.5 + 0.5 * sin(_alarm_t * TAU / 0.5)
+		canvas.draw_rect(area, Color(ALARM_RED.r, ALARM_RED.g, ALARM_RED.b, 0.12 + 0.2 * pulse), true)
+
+
+func _person(canvas: CanvasItem, at: Vector2, scale: float, lean: float) -> void:
+	# 身体：深色方块 + 肩线；头：圆；lean 用来区分「靠墙 / 前倾 / 弓背」
+	var body_h := 26.0 * scale
+	var body := Rect2(at + Vector2(-5, -body_h), Vector2(10, body_h))
+	canvas.draw_rect(body, Color("#0a0f14"), true)
+	canvas.draw_rect(body, Color("#2b3b4a"), false, 1.0)
+	canvas.draw_rect(Rect2(body.position + Vector2(0, 2), Vector2(10, 1)), Color("#33454f"), true)
+	var head := at + Vector2(lean * 6.0, -body_h - 4.0 * scale)
+	canvas.draw_circle(head, 4.0 * scale, Color("#0a0f14"))
+	canvas.draw_arc(head, 4.0 * scale, 0.0, TAU, 12, Color("#2b3b4a"), 1.0)
+
+
+func _ember(canvas: CanvasItem, at: Vector2, strength: float) -> void:
+	canvas.draw_rect(Rect2(at, Vector2(2, 2)), Color(EMBER.r, EMBER.g, EMBER.b, strength), true)
 
 
 func _draw_bell(canvas: CanvasItem) -> void:
@@ -346,49 +457,6 @@ func _draw_bell(canvas: CanvasItem) -> void:
 		canvas.draw_arc(center, radius, -0.9, 0.9, 20, Color(INK.r, INK.g, INK.b, alpha), 1.0)
 		canvas.draw_arc(center, radius, PI - 0.9, PI + 0.9, 20, Color(INK.r, INK.g, INK.b, alpha), 1.0)
 
-
-func _draw_toilet(canvas: CanvasItem) -> void:
-	# 小景压在画布右下：三个隔间门 + 两个站在湿地上的人 + 一个蹲在最后一格的人 + 一根被弹进去的烟。
-	var panel := Rect2(_origin + Vector2(196, 58), Vector2(180, 96))
-	canvas.draw_rect(panel, Color(0.03, 0.04, 0.06, 0.94), true)
-	canvas.draw_rect(panel, DIM, false, 1.0)
-	for index in range(3):
-		var door := Rect2(panel.position + Vector2(12 + index * 46, 10), Vector2(34, 46))
-		canvas.draw_rect(door, Color("#141c26"), true)
-		canvas.draw_rect(door, Color("#2b3b4a"), false, 1.0)
-		canvas.draw_rect(Rect2(door.position + Vector2(28, 24), Vector2(3, 3)), DIM, true)
-	# 湿地线在 y=78：人站在它上面，不跟隔间门叠在一起
-	canvas.draw_rect(Rect2(panel.position + Vector2(6, 78), Vector2(168, 3)), Color("#1b2734"), true)
-	canvas.draw_rect(Rect2(panel.position + Vector2(38, 79), Vector2(18, 1)), Color("#3d566e"), true)
-	canvas.draw_rect(Rect2(panel.position + Vector2(108, 79), Vector2(26, 1)), Color("#3d566e"), true)
-	# 两个人站在湿地左边，一个蹲在最后一格里（门开着）
-	_silhouette(canvas, panel.position + Vector2(24, 76), 1.0)
-	_silhouette(canvas, panel.position + Vector2(44, 77), 1.0)
-	_silhouette(canvas, panel.position + Vector2(132, 70), 0.8)
-	# 烟头：从右边那个人手里抛进最后一格，0.9 秒一个来回
-	var toss := fmod(elapsed, 0.9) / 0.9
-	var from := panel.position + Vector2(50, 62)
-	var to := panel.position + Vector2(132, 34)
-	var at := from.lerp(to, toss) + Vector2(0, -22.0 * sin(PI * toss))
-	canvas.draw_rect(Rect2(at, Vector2(2, 2)), Color(EMBER.r, EMBER.g, EMBER.b, 1.0 - toss * 0.4), true)
-
-
-func _silhouette(canvas: CanvasItem, at: Vector2, scale: float) -> void:
-	var body := Rect2(at + Vector2(-4, -18) * scale, Vector2(8, 18) * scale)
-	canvas.draw_rect(body, Color("#0a0f14"), true)
-	canvas.draw_rect(body, Color("#2b3b4a"), false, 1.0)
-	canvas.draw_circle(at + Vector2(0, -22) * scale, 3.5 * scale, Color("#0a0f14"))
-
-
-func _draw_alarm(canvas: CanvasItem) -> void:
-	# 报警铃：没有"铃声"，只有压下来的红。频率 0.6s 一次，和文本一拍一拍地走。
-	var pulse := 0.5 + 0.5 * sin(_alarm_t * TAU / 0.6)
-	canvas.draw_rect(Rect2(Vector2.ZERO, _canvas), Color(ALARM_RED.r, ALARM_RED.g, ALARM_RED.b, 0.10 + 0.16 * pulse), true)
-	for index in range(3):
-		var t := fmod(_alarm_t / 0.6 + float(index) / 3.0, 1.0)
-		var radius := 16.0 + 60.0 * t
-		canvas.draw_arc(_origin + Vector2(192, 92), radius, -2.6, -0.5, 16,
-			Color(ALARM_RED.r + 0.4, ALARM_RED.g + 0.2, ALARM_RED.b + 0.2, (1.0 - t) * 0.8), 1.0)
 
 
 func _draw_route(canvas: CanvasItem) -> void:

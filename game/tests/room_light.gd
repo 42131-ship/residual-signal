@@ -44,7 +44,9 @@ func _run() -> void:
 			"each room must own one container, got %s" % str(rooms.keys()))
 		_check(tiers.size() == 3, "container tiers must differ per room, got %s" % str(tiers.keys()))
 
-	# ② 敌人按区：初始两只在 B/C，不在 A（A 区是入门区，给玩家喘息）
+	# ② 敌人按区：两只都守在 C 区深处（离出生点 ~440px）。
+	# 2026-11-29 起设计改了：开局不许有敌人在走廊中段，要留 ~10 秒路程给玩家熟悉键位，
+	# 威胁由「远处拖拽声」的旁白提示先登场（见 corridor.THREAT_WAKE_X）。
 	var zones := {}
 	for enemy: Enemy in _corridor._enemies:
 		if enemy == null or not is_instance_valid(enemy):
@@ -57,7 +59,8 @@ func _run() -> void:
 			zone = 2
 		zones[zone] = true
 	_check(not zones.has(0), "no enemy should start in room A")
-	_check(zones.has(1) and zones.has(2), "enemies should start in rooms B and C, got %s" % str(zones.keys()))
+	_check(not zones.has(1), "no enemy may start in room B either: the opening needs ~10s of safe walking")
+	_check(zones.has(2), "both enemies should guard the deepest room, got %s" % str(zones.keys()))
 	# 灯光是静态流程门禁，不需要敌人真的追打（D9 倒下会锁移动）。
 	_corridor.disarm_enemies()
 
@@ -120,7 +123,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("ROOM_LIGHT_OK zones=3 light=A>B>C uniforms=follow containers=A/B/C enemies=B/C smooth=yes")
+		print("ROOM_LIGHT_OK zones=3 light=A>B>C uniforms=follow containers=A/B/C enemies=C-guard smooth=yes")
 		quit(0)
 		return
 	print("ROOM_LIGHT_FAILED count=%d" % _failures.size())

@@ -7,7 +7,7 @@ extends SceneTree
 ##     --script res://game/tests/intro.gd -- INTRO
 
 const SCENE: PackedScene = preload("res://game/scenes/corridor.tscn")
-const BEATS: Array[String] = ["bell", "overview", "toilet", "alarm", "zoom", "walkout"]
+const BEATS: Array[String] = ["bell", "overview", "toilet", "alarm", "leave", "walkout", "handover"]
 
 var _failures: Array[String] = []
 
@@ -60,19 +60,24 @@ func _run() -> void:
 	await _advance_to(intro, "toilet")
 	await _capture("INTRO_toilet")
 	await _advance_to(intro, "alarm")
-	await _advance_to(intro, "zoom")
-	_check(not bool(corridor._lights_out), "the corridor must still be lit when the camera lands on the character")
-
-	# ③ walkout：镜头跟着角色往右走出厕所，**这一下灯灭**，玩家不用操作
+	await _capture("INTRO_alarm")
+	await _advance_to(intro, "leave")
+	await _capture("INTRO_leave")
 	await _advance_to(intro, "walkout")
-	_check(bool(corridor._lights_out), "stepping out of the toilet must kill the lights")
+	_check(not bool(corridor._lights_out),
+		"the corridor stays lit while the toilet scene plays (the dark comes at handover)")
+	await _capture("INTRO_walkout")
+
+	# ③ handover：镜头交回走廊，**这一下熄灯**，角色被自动往右推，玩家不用操作
+	await _advance_to(intro, "handover")
+	_check(bool(corridor._lights_out), "handing the camera back must kill the lights")
 	_check(not bool(corridor._flashlight_on), "the flashlight must die with the lights")
 	var before_x: float = player.global_position.x
 	intro.debug_advance(1.0)
 	_check(player.global_position.x > before_x + 8.0,
-		"walkout must push the character to the right (%.1f -> %.1f)" % [before_x, player.global_position.x])
+		"handover must push the character to the right (%.1f -> %.1f)" % [before_x, player.global_position.x])
 	_check(player.facing_x > 0.0, "the character must face right while walking out")
-	await _capture("INTRO_walkout")
+	await _capture("INTRO_handover")
 
 	# ④ 走完 → 交还控制权 + 记住看过
 	intro.debug_advance(6.0)

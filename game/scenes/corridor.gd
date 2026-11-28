@@ -57,8 +57,15 @@ const DOOR_DEPTH_TOLERANCE := (WALK_BOTTOM - WALK_TOP) * 0.5 + 8.0
 const MELEE_REACH := 36.0
 const FIREARM_REACH := 320.0
 const ENEMY_DEPTH_TOLERANCE := 30.0
-## 初始感染体位置（B 区 / C 区各一只）。
-const ENEMY_SPAWNS: Array[Vector2] = [Vector2(300, 168), Vector2(520, 160)]
+## 初始感染体位置：都在 C 区深处（离出生点 ~440px）。
+## 以前有一只放在 300（走廊中段），玩家一迈步就进追击范围——「好奇走两步就被盯上」，
+## 现在要留够 ~10 秒路程让玩家熟悉键位，威胁由「远处拖拽声」的旁白提示先登场。
+const ENEMY_SPAWNS: Array[Vector2] = [Vector2(470, 168), Vector2(560, 160)]
+## 玩家走到这个 x 才「听见」走廊深处有动静：提示旁白 + 3 点噪声（把 C 区那只引向声源）。
+const THREAT_WAKE_X := 200.0
+## 应急灯位置（世界 x，挂在墙上 y=104）：走廊灯全灭之后，靠这几盏闪着的灯读路。
+const EMERGENCY_LAMPS: Array[float] = [88.0, 300.0, 470.0]
+const EMERGENCY_LAMP_Y := 104.0
 ## D12：卡牌只写这五组非派生变量（time 由 day 派生，卡不许写）。
 const CARD_VARIABLE_KEYS: Array[String] = ["trust", "reputation", "supplies", "control", "knowledge"]
 ## D4：燃料是出行门槛，不是消耗池（见 data/travel/routes.json 注释）。
@@ -213,6 +220,12 @@ var _down_lockout := 0.0
 var _intro_active := false
 ## 熄灯：开场最后一拍「灯全灭了」之后一直保持，直到玩家自己开手电。
 var _lights_out := false
+## 威胁是否已经「登场」（走到 THREAT_WAKE_X 之后才提示一次，不重复刷）。
+var _threat_woken := false
+## 应急灯：CanvasLayer 上的一组小灯（画在压暗层之上，灯灭时才看得见）。
+var _emergency_layer: CanvasLayer
+var _emergency_lamps: Array[Node2D] = []
+var _emergency_t := 0.0
 ## 主角动作状态（walk/idle/hurt）与计时；受击后 0.22 秒锁在 hurt 帧。
 var _player_anim_time := 0.0
 var _player_anim_id := "idle"
@@ -291,6 +304,7 @@ func _ready() -> void:
 	_build_door_prompt()
 	_build_attack_visual()
 	_build_flashlight()
+	_build_emergency_lamps()
 	# D11：开局按所在区块初始化灯光，避免第一帧从 1.0 渐变造成闪一下。
 	_light_zone = ROOM_LIGHT_LEVELS[_current_room_index()] * _theme_ambient
 	# 手机：触摸层 + 生命周期；桌面返回 null，行为与之前完全一致（design/MOBILE.md）。
@@ -312,6 +326,18 @@ func _maybe_start_intro() -> void:
 	_dim_touch(true)
 
 
+## 开局不逼人：玩家走到 THREAT_WAKE_X 之前，C 区那两只既看不见也听不到（距离 > 追击范围）。
+## 跨过这条线时先给一句旁白 + 3 点噪声——「威胁是从远处的声音开始的」，不是从背后冒出来的。
+func _maybe_wake_threat() -> void:
+	if _threat_woken or _player == null:
+		return
+	if _player.global_position.x < THREAT_WAKE_X:
+		return
+	_threat_woken = true
+	_toast_combat("走廊深处传来拖拽声")
+	_emit_noise(3)
+
+
 func _on_intro_finished() -> void:
 	_intro = null
 	_dim_touch(false)
@@ -324,13 +350,57 @@ func set_lights_out(value: bool) -> void:
 	_set_flashlight(not value)
 
 
+## 应急灯：三盏挂在墙上的小灯，一直在闪（熄灯之后是走廊里唯一的光）。
+## 画在压暗层之上（CanvasLayer 19 < HUD 20），所以灯灭时它们不会被一起压黑。
+func _build_emergency_lamps() -> void:
+	_emergency_layer = CanvasLayer.new()
+	_emergency_layer.name = "EmergencyLamps"
+	_emergency_layer.layer = 19
+	add_child(_emergency_layer)
+	for lamp_x: float in EMERGENCY_LAMPS:
+		var lamp := Node2D.new()
+		lamp.name = "Lamp_%d" % int(lamp_x)
+		# 三层光晕：外圈很淡、中圈一点、灯芯实心（像素硬边，不做渐变贴图）。
+		_add_rect_polygon(lamp, "Halo", Vector2(-11, -6), Vector2(22, 12), Color(0.72, 0.36, 0.18, 0.05))
+		_add_rect_polygon(lamp, "Glow", Vector2(-5, -3), Vector2(10, 6), Color(0.86, 0.5, 0.22, 0.16))
+		_add_rect_polygon(lamp, "Core", Vector2(-1, -1), Vector2(3, 3), Color("#ffc27a"))
+		_emergency_layer.add_child(lamp)
+		_emergency_lamps.append(lamp)
+
+
+## 每帧把应急灯摆到屏幕坐标，并让它们「闪烁」：两盏慢闪、一盏快闪（坏灯管）。
+func _update_emergency_lamps(delta: float) -> void:
+	if _emergency_layer == null or _player == null:
+		return
+	_emergency_t += delta
+	var canvas_xf := _player.get_global_transform_with_canvas()
+	var camera_origin := canvas_xf.origin - _player.global_position
+	for index in _emergency_lamps.size():
+		var lamp: Node2D = _emergency_lamps[index]
+		lamp.position = (camera_origin + Vector2(EMERGENCY_LAMPS[index], EMERGENCY_LAMP_Y)).round()
+		var phase := _emergency_t * (1.6 if index == 1 else 0.9) + float(index) * 1.7
+		# 0.35..1 的正弦 + 一个窄的"接触不良"缺口：灯管暗一下再亮回来。
+		var pulse := 0.55 + 0.45 * sin(phase)
+		if fmod(phase, 2.7) < 0.18:
+			pulse = 0.12
+		var brightness := pulse * (1.0 if _lights_out else 0.55)
+		lamp.modulate = Color(1, 1, 1, clampf(brightness, 0.05, 1.0))
+
+
 ## 过场/过场结束时开关 HUD（过场里 HUD 一直在上面飘着，像没做完）。
+## 触控层也一起藏：手机上那几颗按钮会压在字幕上（真机截图里「扶」字被手电筒键挡了）。
 func set_hud_visible(value: bool) -> void:
 	var hud := get_node_or_null("HUD")
 	if hud != null:
 		hud.visible = value
 	if _inspection_prompt_layer != null:
 		_inspection_prompt_layer.visible = value
+	if _mobile != null:
+		_mobile.visible = value
+		if not value:
+			# 藏起来的时候顺手松开所有合成键，别让"按着的方向"在过场结束后还生效。
+			for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down"]:
+				Input.action_release(action)
 
 
 func _place_tile(tile_name: String, tile_x: int, tile_y: int, from_x := 0, width := TILE_SIZE) -> void:
@@ -2404,6 +2474,8 @@ func _process(delta: float) -> void:
 		# 顿帧：世界停住，只有反馈在动。镜头也刻意不跟，让这一下“钉”在屏幕上。
 		return
 	_follow_player()
+	_update_emergency_lamps(delta)
+	_maybe_wake_threat()
 	_update_flashlight()
 	_update_depth_order()
 	_update_doors()

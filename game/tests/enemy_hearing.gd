@@ -34,9 +34,13 @@ func _run() -> void:
 	var far: Enemy = enemies[1]
 
 	# 布置：玩家在左端；near 在听程内、追击范围外；far 在听程外。
-	actor.global_position = Vector2(100, 128)
+	# 注意 near 必须站在**它自己的区块**里（C 区 leash 从 432 起）——它被拴绳夹着，
+	# 摆到 390 会让它每帧被推回 432，看起来像「朝声音走却往右」。
+	var leash: Rect2 = near.leash
+	var near_x := leash.position.x + 38.0 if leash.size.x > 0.0 else 390.0
+	actor.global_position = Vector2(near_x - 300.0, 128)
 	actor.velocity = Vector2.ZERO
-	near.global_position = Vector2(390, 160)
+	near.global_position = Vector2(near_x, 160)
 	far.global_position = Vector2(560, 200)
 	await physics_frame
 	await physics_frame
@@ -80,10 +84,13 @@ func _run() -> void:
 	_check(near.global_position.distance_to(stopped) < 1.0, "enemy must stop after the investigation window")
 
 	# ⑤ 看见优先于听见：玩家进入追击范围后 hearing 必须被清掉。
-	# 站到感染体左侧 60px —— 必须在它自己的区块里（leash），否则它「看不见」是正确行为。
+	# 站到感染体左侧 60px —— 但必须仍在它自己的区块里（出区就等于「看不见」，那是另一条规则）。
 	_corridor._emit_noise(3)
 	await physics_frame
-	actor.global_position = near.global_position + Vector2(-60, 0)
+	var sight_x := near.global_position.x - 60.0
+	if near.leash.size.x > 0.0:
+		sight_x = maxf(sight_x, near.leash.position.x + 2.0)
+	actor.global_position = Vector2(sight_x, near.global_position.y)
 	await physics_frame
 	await physics_frame
 	_check(not near.is_investigating(), "seeing the player must cancel hearing")
