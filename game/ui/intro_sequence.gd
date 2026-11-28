@@ -43,6 +43,8 @@ var _origin := Vector2.ZERO
 var _map_holder: Node2D
 var _map
 var _stage: Stage
+var _actors_root: Node2D
+var _actors: Array[Sprite2D] = []
 var _text_root: Node2D
 var _fade: ColorRect
 var _bars: Array[ColorRect] = []
@@ -50,6 +52,16 @@ var _bars: Array[ColorRect] = []
 var _walk_target := 0.0
 var _route_step := 0
 var _alarm_t := 0.0
+var _actor_time := 0.0
+
+## 厕所里的三个人用**真角色精灵**（不是色块）：两个学生 + 玩家本人。
+## 项目里现成有 31 个角色（student / npc_wei / player…），带 idle/walk 帧，
+## 放 2 倍（像素整倍）就是一段像样的中景。at 是没缩放前的左上角，feet 是脚底基线。
+const TOILET_ACTORS := [
+	{"id": "student", "at": Vector2(92, 86), "flip": false, "feet": 150.0},
+	{"id": "npc_wei", "at": Vector2(150, 94), "flip": true, "feet": 158.0},
+	{"id": "player", "at": Vector2(196, 54), "flip": true, "feet": 150.0},
+]
 
 
 ## 画原始形状的那个 Node2D（CanvasLayer 自己没有 _draw）。
@@ -123,6 +135,22 @@ func _build_layers() -> void:
 	_stage.host = self
 	add_child(_stage)
 
+	# 演员：真角色精灵，画在场景之上、文字之下。
+	_actors_root = Node2D.new()
+	_actors_root.name = "ToiletActors"
+	add_child(_actors_root)
+	for spec: Dictionary in TOILET_ACTORS:
+		var actor := Sprite2D.new()
+		actor.name = "Actor_%s" % str(spec["id"])
+		actor.centered = false
+		actor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		actor.scale = Vector2(2, 2)
+		actor.position = _origin + (spec["at"] as Vector2)
+		actor.flip_h = bool(spec["flip"])
+		actor.visible = false
+		_actors_root.add_child(actor)
+		_actors.append(actor)
+
 	_text_root = Node2D.new()
 	_text_root.name = "IntroText"
 	add_child(_text_root)
@@ -149,6 +177,7 @@ func _enter_beat(index: int) -> void:
 	elapsed = 0.0
 	_draw_beat_text(beat)
 	_configure_camera(beat)
+	_layout_actors()
 	if phase == "handover":
 		_start_walkout(beat)
 	_stage.queue_redraw()
@@ -248,6 +277,11 @@ func _tick(delta: float) -> void:
 	if done or beats.is_empty():
 		return
 	elapsed += delta
+	# 演员：帧动画每帧推，走位只在走人那两拍重算（站着的一拍不用每帧搬家）。
+	_actor_time += delta
+	_animate_actors()
+	if phase == "leave" or phase == "walkout":
+		_layout_actors()
 	if phase == "handover":
 		_advance_walkout(delta)
 	if phase == "alarm":
@@ -376,67 +410,116 @@ func _draw_toilet(canvas: CanvasItem) -> void:
 		area.position + Vector2(268, 168), area.position + Vector2(112, 168),
 	]), Color(0.82, 0.88, 0.8, 0.06 * flicker))
 
-	# 人：按拍子决定画面里有谁
+	# 环境细节：镜子 + 洗手台 + 竖缝 + 地漏 + 涂鸦 + 墙角立管
+	canvas.draw_rect(Rect2(area.position + Vector2(6, 62), Vector2(96, 26)), Color("#0f171e"), true)
+	canvas.draw_rect(Rect2(area.position + Vector2(6, 62), Vector2(96, 26)), Color("#33454f"), false, 1.0)
+	canvas.draw_rect(Rect2(area.position + Vector2(8, 64), Vector2(92, 22)), Color("#1a2a34"), true)
+	canvas.draw_rect(Rect2(area.position + Vector2(20, 66), Vector2(26, 1)), Color("#3f586a"), true)
+	canvas.draw_rect(Rect2(area.position + Vector2(60, 70), Vector2(30, 1)), Color("#31485a"), true)
+	for index in range(3):
+		var sink := Rect2(area.position + Vector2(14 + index * 30, 92), Vector2(22, 8))
+		canvas.draw_rect(sink, Color("#22323d"), true)
+		canvas.draw_rect(sink, Color("#33454f"), false, 1.0)
+		canvas.draw_rect(Rect2(sink.position + Vector2(9, 3), Vector2(4, 2)), Color("#42596b"), true)
+	# 墙上的立管（从天花板到地面）+ 天花板线
+	canvas.draw_rect(Rect2(area.position + Vector2(250, 24), Vector2(3, 126)), Color("#1d2c36"), true)
+	canvas.draw_rect(Rect2(area.position + Vector2(118, 24), Vector2(2, 126)), Color("#1d2c36"), true)
+	canvas.draw_rect(Rect2(area.position.x, area.position.y + 20, 384, 2), Color("#0d151b"), true)
+	# 地漏 + 两道水渍 + 墙角几笔涂鸦
+	canvas.draw_rect(Rect2(area.position + Vector2(60, 176), Vector2(10, 4)), Color("#31485a"), true)
+	canvas.draw_rect(Rect2(area.position + Vector2(212, 168), Vector2(40, 1)), Color("#22333f"), true)
+	canvas.draw_rect(Rect2(area.position + Vector2(96, 186), Vector2(56, 1)), Color("#1d2c36"), true)
+	for index in range(4):
+		canvas.draw_rect(Rect2(area.position + Vector2(300 + index * 5, 34 + (index % 2) * 3), Vector2(3, 1)),
+			Color(0.45, 0.55, 0.6, 0.35), true)
+
+	# 烟与烟头：位置跟着演员（真精灵）走，不再画色块人
 	match phase:
 		"toilet", "alarm":
-			# 三个人挤在灯下：靠墙仰头的、蹲在桶上的、弓背叼烟的（高度与斜度都不一样）
-			_person(canvas, area.position + Vector2(156, 122), 1.0, 0.0)
-			_person(canvas, area.position + Vector2(178, 130), 0.84, 0.18)
-			_person(canvas, area.position + Vector2(200, 124), 0.96, -0.12)
-			# 三根烟 + 烟丝 + 中间的「…」
-			_ember(canvas, area.position + Vector2(166, 108), 0.9)
-			_ember(canvas, area.position + Vector2(188, 116), 0.7)
-			_ember(canvas, area.position + Vector2(212, 106), 1.0)
+			_ember(canvas, area.position + Vector2(118, 112), 0.9)
+			_ember(canvas, area.position + Vector2(168, 118), 0.7)
+			_ember(canvas, area.position + Vector2(214, 84), 1.0)
 			for index in range(3):
-				var base := area.position + Vector2(166 + index * 23, 104 - index * 2)
+				var base := area.position + Vector2(118 + index * 48, 108 - index * 12)
 				for puff in range(3):
 					var t := fmod(elapsed * 0.6 + float(puff) / 3.0, 1.0)
 					var pos := base + Vector2(2.0 * sin((t + float(index)) * 5.0) + float(puff), -14.0 * t)
 					canvas.draw_rect(Rect2(pos, Vector2(1, 1)),
 						Color(0.8, 0.84, 0.86, (1.0 - t) * 0.35), true)
+			# 三个人头上的「…」
 			for index in range(3):
-				canvas.draw_rect(Rect2(area.position + Vector2(182 + index * 5, 88), Vector2(2, 2)),
+				canvas.draw_rect(Rect2(area.position + Vector2(150 + index * 5, 76), Vector2(2, 2)),
 					Color(0.72, 0.78, 0.82, 0.55), true)
 		"leave":
-			# 玩家（靠墙那个）还站在原地；另外两个骂骂咧咧往右门口走，烟头掉在地上
-			_person(canvas, area.position + Vector2(150, 118), 1.0, 0.0)
-			var leave := clampf(elapsed / 2.2, 0.0, 1.0)
-			for index in range(2):
-				var from := area.position + Vector2(178 + index * 22, 128)
-				var to := area.position + Vector2(372, 150)
-				_person(canvas, from.lerp(to, leave), 0.9, 0.2 * leave)
+			# 两个烟头落地还亮着（人已经出门了，由演员负责）
 			for index in range(2):
 				var drop := clampf((elapsed - 0.15 - 0.15 * index) / 0.5, 0.0, 1.0)
-				var butt := area.position + Vector2(182 + index * 22, 122 + 30 * drop)
+				var butt := area.position + Vector2(160 + index * 52, 132 + 34 * drop)
 				canvas.draw_rect(Rect2(butt, Vector2(2, 2)),
-					Color(EMBER.r, EMBER.g, EMBER.b, 1.0 - 0.5 * drop), true)
+					Color(EMBER.r, EMBER.g, EMBER.b, 1.0 - 0.45 * drop), true)
 		"walkout":
-			# 只剩他一个：先站住，再慢慢朝右门口走，走出画面
-			var step := clampf((elapsed - 0.8) / 1.8, 0.0, 1.0)
-			var walk_at := area.position + Vector2(156, 122) + Vector2(150.0, 30.0) * step
-			_person(canvas, walk_at, 1.0, 0.1)
-			canvas.draw_rect(Rect2(walk_at + Vector2(-1, -4), Vector2(2, 2)), Color(EMBER.r, EMBER.g, EMBER.b, 0.8), true)
+			# 他手上那根烟的余火跟着人走
+			var t2 := clampf((elapsed - 0.6) / 2.6, 0.0, 1.0)
+			var hand := area.position + Vector2(214, 84).lerp(Vector2(292, 96), t2)
+			canvas.draw_rect(Rect2(hand, Vector2(2, 2)), Color(EMBER.r, EMBER.g, EMBER.b, 0.85), true)
 
-	# 警铃之后：整间厕所被红闪压下来
-	if phase == "alarm":
-		var pulse := 0.5 + 0.5 * sin(_alarm_t * TAU / 0.5)
-		canvas.draw_rect(area, Color(ALARM_RED.r, ALARM_RED.g, ALARM_RED.b, 0.12 + 0.2 * pulse), true)
-
-
-func _person(canvas: CanvasItem, at: Vector2, scale: float, lean: float) -> void:
-	# 身体：深色方块 + 肩线；头：圆；lean 用来区分「靠墙 / 前倾 / 弓背」
-	var body_h := 26.0 * scale
-	var body := Rect2(at + Vector2(-5, -body_h), Vector2(10, body_h))
-	canvas.draw_rect(body, Color("#0a0f14"), true)
-	canvas.draw_rect(body, Color("#2b3b4a"), false, 1.0)
-	canvas.draw_rect(Rect2(body.position + Vector2(0, 2), Vector2(10, 1)), Color("#33454f"), true)
-	var head := at + Vector2(lean * 6.0, -body_h - 4.0 * scale)
-	canvas.draw_circle(head, 4.0 * scale, Color("#0a0f14"))
-	canvas.draw_arc(head, 4.0 * scale, 0.0, TAU, 12, Color("#2b3b4a"), 1.0)
 
 
 func _ember(canvas: CanvasItem, at: Vector2, strength: float) -> void:
 	canvas.draw_rect(Rect2(at, Vector2(2, 2)), Color(EMBER.r, EMBER.g, EMBER.b, strength), true)
+
+
+## 演员摆位：按拍子决定谁在场、站在哪。位置用「2 倍缩放 + 脚底基线」算，别让脚飘在空中。
+func _layout_actors() -> void:
+	if _actors.is_empty():
+		return
+	var in_toilet := phase == "toilet" or phase == "alarm" or phase == "leave" or phase == "walkout"
+	for index in _actors.size():
+		var actor: Sprite2D = _actors[index]
+		var spec: Dictionary = TOILET_ACTORS[index]
+		actor.position = _origin + (spec["at"] as Vector2)
+		actor.flip_h = bool(spec["flip"])
+		actor.visible = in_toilet
+	if not in_toilet:
+		return
+	match phase:
+		"leave":
+			# 两个学生往右门走，走出画（x>384）就藏起来；玩家不动，只是站着看他们走
+			var t := clampf(elapsed / 2.4, 0.0, 1.0)
+			for index in range(2):
+				var spec: Dictionary = TOILET_ACTORS[index]
+				var actor: Sprite2D = _actors[index]
+				var home: Vector2 = spec["at"] as Vector2
+				actor.position = _origin + home.lerp(Vector2(384, float(spec["feet"]) - 64.0), t)
+				actor.flip_h = false
+				if t >= 0.99:
+					actor.visible = false
+		"walkout":
+			# 只剩玩家：先站着，0.6s 后往右门走并出画
+			_actors[0].visible = false
+			_actors[1].visible = false
+			var player_actor: Sprite2D = _actors[2]
+			var home: Vector2 = (TOILET_ACTORS[2] as Dictionary)["at"] as Vector2
+			var t := clampf((elapsed - 0.6) / 2.6, 0.0, 1.0)
+			player_actor.position = _origin + home.lerp(Vector2(392, 108), t)
+			player_actor.flip_h = false
+			if t >= 1.0:
+				player_actor.visible = false
+
+
+## 帧动画：站着播 idle、走人播 walk；三个人错开相位，免得像三连拍。
+func _animate_actors() -> void:
+	for index in _actors.size():
+		var actor: Sprite2D = _actors[index]
+		if not actor.visible:
+			continue
+		var actor_id := str((TOILET_ACTORS[index] as Dictionary)["id"])
+		if not CharAnim.has(actor_id):
+			continue
+		var moving := phase == "leave" or phase == "walkout"
+		var anim := "walk" if moving else "idle"
+		var frame := CharAnim.frame_at(actor_id, anim, _actor_time + float(index) * 0.37)
+		actor.texture = CharAnim.frame_texture(actor_id, frame)
 
 
 func _draw_bell(canvas: CanvasItem) -> void:

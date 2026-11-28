@@ -26,7 +26,9 @@ const ATTACK_HIT_FRAMES := 2
 ## 开场过场脚本（新脚本的 class_name 不一定在 .godot 缓存里，preload 拿本体最稳）。
 const INTRO_SCRIPT := preload("res://game/ui/intro_sequence.gd")
 ## 熄灯时的环境亮度乘数：不是纯黑，玩家还能看出走廊轮廓，但要靠手电才敢走。
-const LIGHTS_OUT_SCALE := 0.34
+## 2026-11-29 用户真机反馈「黑的要命、看不清操作」，从 0.34 提到 0.62：
+## 熄灯是「没有主灯、只剩应急灯」的暗，不该是「屏幕坏了」的黑。
+const LIGHTS_OUT_SCALE := 0.62
 var _intro: Node = null
 const TILE_INDEX := {
 	"void": 0, "wall": 1, "dado": 2, "cracked": 3,
@@ -361,9 +363,10 @@ func _build_emergency_lamps() -> void:
 		var lamp := Node2D.new()
 		lamp.name = "Lamp_%d" % int(lamp_x)
 		# 三层光晕：外圈很淡、中圈一点、灯芯实心（像素硬边，不做渐变贴图）。
-		_add_rect_polygon(lamp, "Halo", Vector2(-11, -6), Vector2(22, 12), Color(0.72, 0.36, 0.18, 0.05))
-		_add_rect_polygon(lamp, "Glow", Vector2(-5, -3), Vector2(10, 6), Color(0.86, 0.5, 0.22, 0.16))
-		_add_rect_polygon(lamp, "Core", Vector2(-1, -1), Vector2(3, 3), Color("#ffc27a"))
+		# 2026-11-29：光晕整体放大提亮——熄灯后这几盏是玩家唯一能读路的东西。
+		_add_rect_polygon(lamp, "Halo", Vector2(-16, -9), Vector2(32, 18), Color(0.78, 0.4, 0.2, 0.10))
+		_add_rect_polygon(lamp, "Glow", Vector2(-7, -4), Vector2(14, 8), Color(0.9, 0.55, 0.26, 0.26))
+		_add_rect_polygon(lamp, "Core", Vector2(-1, -1), Vector2(3, 3), Color("#ffd39a"))
 		_emergency_layer.add_child(lamp)
 		_emergency_lamps.append(lamp)
 
