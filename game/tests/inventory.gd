@@ -8,6 +8,9 @@ const VALID_EFFECT_KEYS := [
 	"supplies", "health", "noise", "equip", "contaminate",
 	# 战斗提交（Stage 2.11）新增：武器伤害 / 耐久 / 弹匣容量 / 装填的弹药 id。
 	"damage", "durability", "magazine", "ammo",
+	# 2026-12-01：镇定（san）。香烟抽完补的就是它——三处白名单都要同步：
+	# tools/validate.py（R47）、game/runtime/loot.gd（装载）、这里（内容门禁）。
+	"san",
 ]
 
 
@@ -58,8 +61,9 @@ func _initialize() -> void:
 			if equip != "melee" and equip != "firearm":
 				_fail("invalid equip kind %s on %s" % [equip, str(item_id)])
 				return
-	if with_effect != 41:
-		_fail("expected 41 items with effects, got %d" % with_effect)
+	# 41 → 42：2026-12-01 加了「香烟」（effect: health + san）。
+	if with_effect != 42:
+		_fail("expected 42 items with effects, got %d" % with_effect)
 		return
 	if float(loot.item_effect("bottled_water").get("supplies", 0.0)) <= 0.0:
 		_fail("bottled_water should restore supplies")

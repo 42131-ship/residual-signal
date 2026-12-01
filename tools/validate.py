@@ -1461,6 +1461,8 @@ STATUS_PER_STAGE_KEYS = {"health_drain_per_hour", "speed_mult", "noise_mult"}
 LOOT_EFFECT_KEYS = {
     "supplies", "health", "noise", "equip", "contaminate",
     "damage", "durability", "magazine", "ammo",
+    # 2026-12-01：镇定（san）。香烟抽完补的就是这个；它没有被动回复，只能靠物品。
+    "san",
 }
 
 

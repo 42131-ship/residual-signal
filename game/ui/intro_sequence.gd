@@ -433,19 +433,35 @@ func _draw_toilet(canvas: CanvasItem) -> void:
 		canvas.draw_rect(Rect2(area.position + Vector2(300 + index * 5, 34 + (index % 2) * 3), Vector2(3, 1)),
 			Color(0.45, 0.55, 0.6, 0.35), true)
 
-	# 烟与烟头：位置跟着演员（真精灵）走，不再画色块人
+	# 烟：一根在三个人手里转着抽（用户要求「烟的戏份着重一点」）
+	# 顺序 学生A → 玩家 → 学生B → 玩家，2.4 秒一棒；交接时火头划一道小弧，
+	# 到手的那一刻深吸一口（火头放大发亮 + 烟柱最浓 + 脸前一片红）。
 	match phase:
 		"toilet", "alarm":
-			_ember(canvas, area.position + Vector2(118, 112), 0.9)
-			_ember(canvas, area.position + Vector2(168, 118), 0.7)
-			_ember(canvas, area.position + Vector2(214, 84), 1.0)
-			for index in range(3):
-				var base := area.position + Vector2(118 + index * 48, 108 - index * 12)
-				for puff in range(3):
-					var t := fmod(elapsed * 0.6 + float(puff) / 3.0, 1.0)
-					var pos := base + Vector2(2.0 * sin((t + float(index)) * 5.0) + float(puff), -14.0 * t)
-					canvas.draw_rect(Rect2(pos, Vector2(1, 1)),
-						Color(0.8, 0.84, 0.86, (1.0 - t) * 0.35), true)
+			var order := [0, 2, 1, 2]
+			const CYCLE := 2.4
+			var slot := int(elapsed / CYCLE) % order.size()
+			var mix := fmod(elapsed, CYCLE) / CYCLE
+			var from_hand := _hand_of(int(order[slot]))
+			var to_hand := _hand_of(int(order[(slot + 1) % order.size()]))
+			var carry := smoothstep(0.62, 1.0, mix)
+			var at := from_hand.lerp(to_hand, carry)
+			# 交接是抛物线，不是直线滑过去
+			at += Vector2(0, -10.0 * sin(PI * carry))
+			# 深吸：到手后 0.3 秒内最亮
+			var drag := clampf(1.0 - absf(mix - 0.18) / 0.22, 0.0, 1.0)
+			var glow := 0.62 + 0.38 * drag
+			_cigarette(canvas, at, glow)
+			# 烟柱：从持烟的人头顶往上飘，深吸那一下最粗最长
+			var plume := _hand_of(int(order[slot])) + Vector2(2, -8)
+			var puffs := 8 if drag > 0.4 else 5
+			for puff in range(puffs):
+				var t := fmod(elapsed * 0.55 + float(puff) / float(puffs), 1.0)
+				var drift := 3.0 * sin((t + float(puff)) * 4.2) + 1.5 * float(puff) * 0.4
+				var rise := (18.0 + 10.0 * glow) * t
+				var size := 1.0 + (1.0 if t > 0.45 else 0.0)
+				canvas.draw_rect(Rect2(plume + Vector2(drift, -rise), Vector2(size, size)),
+					Color(0.82, 0.86, 0.88, (1.0 - t) * (0.34 + 0.24 * glow)), true)
 			# 三个人头上的「…」
 			for index in range(3):
 				canvas.draw_rect(Rect2(area.position + Vector2(150 + index * 5, 76), Vector2(2, 2)),
@@ -460,8 +476,34 @@ func _draw_toilet(canvas: CanvasItem) -> void:
 		"walkout":
 			# 他手上那根烟的余火跟着人走
 			var t2 := clampf((elapsed - 0.6) / 2.6, 0.0, 1.0)
-			var hand := area.position + Vector2(214, 84).lerp(Vector2(292, 96), t2)
-			canvas.draw_rect(Rect2(hand, Vector2(2, 2)), Color(EMBER.r, EMBER.g, EMBER.b, 0.85), true)
+			var hand := _hand_of(2).lerp(Vector2(292, 96), t2)
+			_cigarette(canvas, hand, 0.35)
+
+
+## 一支点着的烟：烟身（深色斜棒）+ 火头（亮点）+ 光晕。glow 0..1 = 吸得有多深。
+## 画成星点看不出是烟——所以给烟身两三颗像素，让它在手里「有形状」。
+func _cigarette(canvas: CanvasItem, at: Vector2, glow: float) -> void:
+	# 光晕两圈（深吸时更大）
+	canvas.draw_rect(Rect2(at - Vector2(4, 4), Vector2(9, 9)),
+		Color(EMBER.r, EMBER.g, EMBER.b, 0.10 + 0.14 * glow), true)
+	canvas.draw_rect(Rect2(at - Vector2(2, 2), Vector2(6, 6)),
+		Color(EMBER.r, EMBER.g * 0.92, EMBER.b * 0.8, 0.24 + 0.28 * glow), true)
+	# 烟身：向右下斜着的一小段（3 颗像素），浅色烟纸 + 深色烟尾
+	canvas.draw_rect(Rect2(at + Vector2(2, 1), Vector2(2, 1)), Color("#d9d2c2"), true)
+	canvas.draw_rect(Rect2(at + Vector2(4, 2), Vector2(2, 1)), Color("#c8bfae"), true)
+	canvas.draw_rect(Rect2(at + Vector2(6, 3), Vector2(2, 1)), Color("#6a5a4a"), true)
+	# 火头
+	canvas.draw_rect(Rect2(at, Vector2(2, 2)), Color(1.0, 0.78, 0.42, 0.75 + 0.25 * glow), true)
+	canvas.draw_rect(Rect2(at, Vector2(1, 1)), Color(1.0, 0.92, 0.7, 0.9), true)
+
+
+## 某个人「夹烟的那只手」在画布上的位置：按精灵的 2 倍缩放算（手在身体右下侧）。
+func _hand_of(index: int) -> Vector2:
+	var spec: Dictionary = TOILET_ACTORS[index]
+	var home: Vector2 = spec["at"] as Vector2
+	var feet := float(spec["feet"])
+	# 32 宽精灵 2 倍 = 64 宽；手大约在右缘内 26px、脚底往上 30px（别放到脸上，光晕会吃掉五官）
+	return _origin + Vector2(home.x + 38.0, feet - 30.0)
 
 
 

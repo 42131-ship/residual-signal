@@ -107,8 +107,9 @@
       "id": "cigarettes",
       "name": "香烟",
       "category": "utility",
-      "description": "半包，受潮了一点。",
-      "usage": "使用：缓解焦虑；点烟会暴露位置（吸引 1 格内敌人）。"
+      "description": "半包，受潮了一点。烟纸被汗浸过，点着有股纸味。",
+      "usage": "抽一根：体力 +0.10、镇定 +0.40。镇定压不住时手会抖、画面发晕——只有它能压回来；点烟会暴露位置。",
+      "effect": { "health": 0.1, "san": 0.4 }
     },
     {
       "id": "energy_drink",

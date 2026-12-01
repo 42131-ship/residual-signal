@@ -34,6 +34,7 @@
       { "item": "bottled_water", "weight": 6 },
       { "item": "canned_food", "weight": 4 },
       { "item": "biscuits", "weight": 4 },
+      { "item": "cigarettes", "weight": 4 },
       { "item": "instant_noodles", "weight": 3 },
       { "item": "chocolate", "weight": 2 },
       { "item": "battery_aa", "weight": 4 },

@@ -384,6 +384,13 @@
       "gate": "hard",
       "status": "ready",
       "note": "开场过场：新游戏领票 → 走廊播六拍（铃/鸟瞰/厕所/报警/聚焦/走出厕所）→ 最后一拍灯全灭并把角色往右推出厕所 → 交还控制权。断言：领票才播、六拍顺序、过场中锁输入、walkout 真位移、播完解锁且记住看过、没票不重播。要真渲染，出图 design/previews/INTRO_*.png。"
+    },
+    {
+      "name": "san",
+      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/san.gd -- SAN",
+      "gate": "hard",
+      "status": "ready",
+      "note": "镇定（san）：同屏脚步与低体力磨镇定 → 阈值下屏幕晕眩 → 只能靠香烟补回来（无被动回复）。断言初始满值 / 脚步掉 / 无威胁不涨不跌 / 低体力掉 / 晕眩强度与归零 / 香烟补体力+镇定并消耗 / HUD 显示。要真渲染，出图 design/previews/SAN_dizzy.png。"
     }
   ],
   "forbidden": [

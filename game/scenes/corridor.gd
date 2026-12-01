@@ -198,6 +198,19 @@ const STATUS_FX_COLORS := {
 }
 ## 搜索时敌人靠到多近算被打断。
 const SEARCH_THREAT_RANGE := 40.0
+## ── 镇定（san，2026-12-01）────────────────────────────────────────
+## 规则（用户定）：丧尸脚步太多（同屏贴得近）会掉镇定；体力太低也会掉；
+## 掉到阈值以下屏幕开始晕眩；**没有被动回复**，只能靠香烟（或同类镇定物）补回来。
+const SAN_MAX := 1.0
+## 低于这个值开始晕；晕眩强度 = (阈值 - 当前值) / 阈值，所以 0 时最晕。
+const SAN_DIZZY := 0.35
+## 「同屏脚步声」的判定半径：这个范围内的活体感染体，每只每秒扣一次。
+const SAN_ENEMY_RANGE := 160.0
+const SAN_DRAIN_PER_ENEMY := 0.022
+## 体力低于这个值时，每秒额外掉镇定（失血本身就在磨人）。
+const SAN_LOW_HEALTH := 0.35
+const SAN_DRAIN_LOW_HEALTH := 0.03
+const DIZZY_SHADER := "res://game/shaders/dizzy.gdshader"
 ## 受击无敌帧：一次抓伤之后 0.7s 内不再吃第二下。
 ## 没有它，两只贴脸的感染体会在同一瞬间把 0.3 体力削光（真机 4 秒躺下）。
 const HURT_IFRAMES := 0.7
@@ -224,6 +237,10 @@ var _intro_active := false
 var _lights_out := false
 ## 威胁是否已经「登场」（走到 THREAT_WAKE_X 之后才提示一次，不重复刷）。
 var _threat_woken := false
+## 镇定值 0..1（HUD 里叫「镇定」）；晕眩效果由它驱动。
+var _san := 1.0
+var _dizzy_layer: CanvasLayer
+var _dizzy_mat: ShaderMaterial
 ## 应急灯：CanvasLayer 上的一组小灯（画在压暗层之上，灯灭时才看得见）。
 var _emergency_layer: CanvasLayer
 var _emergency_lamps: Array[Node2D] = []
@@ -307,6 +324,7 @@ func _ready() -> void:
 	_build_attack_visual()
 	_build_flashlight()
 	_build_emergency_lamps()
+	_build_dizzy()
 	# D11：开局按所在区块初始化灯光，避免第一帧从 1.0 渐变造成闪一下。
 	_light_zone = ROOM_LIGHT_LEVELS[_current_room_index()] * _theme_ambient
 	# 手机：触摸层 + 生命周期；桌面返回 null，行为与之前完全一致（design/MOBILE.md）。
@@ -350,6 +368,80 @@ func _on_intro_finished() -> void:
 func set_lights_out(value: bool) -> void:
 	_lights_out = value
 	_set_flashlight(not value)
+
+
+## 晕眩层：常驻、只改 intensity（0 = 与不挂这层完全一致，见 dizziness.gdshader 注释）。
+## 放在 layer 18：压在世界与手电之上，但**在 HUD(20) 之下** —— 晕眩不能把 HUD 一起弄花。
+func _build_dizzy() -> void:
+	var shader := load(DIZZY_SHADER) as Shader
+	if shader == null:
+		push_error("DIZZY_SHADER_MISSING")
+		return
+	_dizzy_mat = ShaderMaterial.new()
+	_dizzy_mat.shader = shader
+	_dizzy_mat.set_shader_parameter("intensity", 0.0)
+	_dizzy_mat.set_shader_parameter("speed", 1.0)
+	_dizzy_layer = CanvasLayer.new()
+	_dizzy_layer.name = "Dizzy"
+	_dizzy_layer.layer = 18
+	add_child(_dizzy_layer)
+	var rect := ColorRect.new()
+	rect.name = "DizzyMask"
+	rect.color = Color.WHITE
+	rect.size = Vector2(ScreenLayout.canvas_of(self))
+	rect.material = _dizzy_mat
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dizzy_layer.add_child(rect)
+
+
+## 每帧按「同屏脚步 + 低体力」磨镇定；不做被动回复（用户定的：必须补镇定值）。
+func _update_san(delta: float) -> void:
+	if _player == null or _dizzy_mat == null:
+		return
+	var before := _san
+	var threats := 0
+	for enemy: Enemy in _enemies:
+		if enemy == null or not is_instance_valid(enemy) or enemy.dead:
+			continue
+		if enemy.global_position.distance_to(_player.global_position) <= SAN_ENEMY_RANGE:
+			threats += 1
+	if threats > 0:
+		_san -= SAN_DRAIN_PER_ENEMY * float(threats) * delta
+	if _health < SAN_LOW_HEALTH:
+		_san -= SAN_DRAIN_LOW_HEALTH * delta
+	_san = clampf(_san, 0.0, SAN_MAX)
+	if not is_equal_approx(before, _san):
+		_refresh_dizzy()
+		# HUD 上的「镇定」跟着走，但别每帧重建节点：按 2% 的台阶刷新。
+		if int(before * 50.0) != int(_san * 50.0):
+			_refresh_hud_stats()
+
+
+## 晕眩强度：阈值以上为 0，阈值以下线性升到 1（镇定 0 = 最晕）。
+func _refresh_dizzy() -> void:
+	if _dizzy_mat == null:
+		return
+	var intensity := 0.0
+	if _san < SAN_DIZZY:
+		intensity = clampf((SAN_DIZZY - _san) / maxf(0.001, SAN_DIZZY), 0.0, 1.0)
+	_dizzy_mat.set_shader_parameter("intensity", intensity)
+
+
+func dizzy_intensity() -> float:
+	if _dizzy_mat == null:
+		return 0.0
+	return float(_dizzy_mat.get_shader_parameter("intensity"))
+
+
+## 门禁用：直接设镇定（也会立刻刷新晕眩）。
+func set_san(value: float) -> void:
+	_san = clampf(value, 0.0, SAN_MAX)
+	_refresh_dizzy()
+	_refresh_hud_stats()
+
+
+func san_value() -> float:
+	return _san
 
 
 ## 应急灯：三盏挂在墙上的小灯，一直在闪（熄灯之后是走廊里唯一的光）。
@@ -956,6 +1048,9 @@ func _hud_line() -> String:
 	if _travel != null and _travel.has_building(_current_building):
 		building = _travel.label_of(_current_building)
 	var text := "DAY %d · %s · 体力 %d" % [int(_run.day) + 1, building, int(round(_health * 100.0))]
+	# 镇定只在掉下来之后才占位：满值时不写，免得 HUD 常驻一堆数字。
+	if _san < 0.999:
+		text += " · 镇定 %d" % int(round(_san * 100.0))
 	text += " · " + _weapon_label()
 	var status_text := _status.summary() if _status != null else ""
 	if not status_text.is_empty():
@@ -1710,6 +1805,16 @@ func _use_selected_item() -> void:
 	if effect.has("noise"):
 		_emit_noise(int(effect["noise"]))
 		consumed = true
+	# 镇定（san）：目前只有香烟带这个效果。抽完体力与镇定都回一点。
+	if effect.has("san"):
+		var san_gain := float(effect["san"])
+		_san = clampf(_san + san_gain, 0.0, SAN_MAX)
+		_refresh_dizzy()
+		consumed = true
+		if item_id == "cigarettes":
+			_toast_combat("抽了一根，手不抖了")
+		else:
+			_toast_combat("镇定回来了一点")
 	# 污染食物：吃下去先中毒；止痛/安眠这类还会上瘾。
 	if bool(effect.get("contaminate", false)):
 		_status.apply("poison")
@@ -2479,6 +2584,7 @@ func _process(delta: float) -> void:
 	_follow_player()
 	_update_emergency_lamps(delta)
 	_maybe_wake_threat()
+	_update_san(delta)
 	_update_flashlight()
 	_update_depth_order()
 	_update_doors()

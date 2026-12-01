@@ -203,7 +203,9 @@ func _load_items(path: String) -> bool:
 			var effect_key := str(key)
 			if effect_key not in ["supplies", "health", "noise", "equip", "contaminate",
 					"damage", "durability", "magazine", "ammo",
-					"wound", "poison", "infection", "addiction", "heal_wound"]:
+					"wound", "poison", "infection", "addiction", "heal_wound",
+					# 2026-12-01：镇定（san）。香烟抽完补的就是它；没有被动回复。
+					"san"]:
 				_load_error = "LOOT_ITEM_EFFECT_UNKNOWN: %s.%s" % [item_id, effect_key]
 				return false
 		if effect_row.has("equip"):
