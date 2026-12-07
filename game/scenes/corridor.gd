@@ -248,6 +248,9 @@ var _region: Dictionary = {}
 var _campus: Dictionary = {}
 ## 走到区块门（REGION_GATE_X 之后）就算「站在往里走的门口」。
 var _at_region_gate := false
+## 这一块的隔断位置（默认 [12, 26]）。区块可以在 interior.partitions 里改，
+## 门厅做宽、楼梯间做短——房间才不是三段一样长的走廊。
+var _partitions: Array[int] = ROOM_PARTITION_TILES.duplicate()
 ## 威胁方向提示：-1 左 / +1 右 / 0 无；强度 0..1。屏幕左右两条边走它。
 var _threat_side := 0
 var _threat_strength := 0.0
@@ -408,6 +411,26 @@ func _load_region() -> void:
 			break
 	if _region.is_empty():
 		push_error("CAMPUS_REGION_UNKNOWN: " + _region_id)
+		return
+	_apply_region_structure()
+
+
+## 结构参数：隔断位置（interior.partitions）。没写就保持默认 [12, 26]。
+## 校验放在这里而不是只靠 R48：数据写歪了（越界/顺序反了）也不该把走廊建塌。
+func _apply_region_structure() -> void:
+	_partitions = ROOM_PARTITION_TILES.duplicate()
+	var interior: Variant = _region.get("interior", null)
+	if not interior is Dictionary:
+		return
+	var value: Variant = (interior as Dictionary).get("partitions", null)
+	if not value is Array or (value as Array).size() != 2:
+		return
+	var first := int((value as Array)[0])
+	var second := int((value as Array)[1])
+	if first < 4 or second <= first or second > WORLD_TILES.x - 4:
+		push_error("CAMPUS_PARTITIONS_INVALID: %s" % str(value))
+		return
+	_partitions = [first, second]
 
 
 ## 家具按区块走：道具场景是「整栋楼一套」，这里按区块的 props 清单把不属于这一段的藏掉。
@@ -844,8 +867,8 @@ func _build_corridor() -> void:
 
 
 func _build_room_partitions() -> void:
-	for index: int in ROOM_PARTITION_TILES.size():
-		var tile_x: int = ROOM_PARTITION_TILES[index]
+	for index: int in _partitions.size():
+		var tile_x: int = _partitions[index]
 		var origin := Vector2(tile_x * TILE_SIZE, 0)
 		# 墙垛主体（压暗，与普通墙面区分）
 		var body := Polygon2D.new()
@@ -891,11 +914,48 @@ func _build_room_partitions() -> void:
 	# 标签放在每个房间起点：A 区最左，B/C 区在各自门洞后两格
 	var label_tiles: Array[int] = [
 		2,
-		ROOM_PARTITION_TILES[0] + 2,
-		ROOM_PARTITION_TILES[1] + 2,
+		_partitions[0] + 2,
+		_partitions[1] + 2,
 	]
 	for index: int in mini(ROOM_LABELS.size(), label_tiles.size()):
 		PixelFont.draw(_world, _room_label(index), Vector2(label_tiles[index] * TILE_SIZE, 44), Color("#354b60"))
+	# 楼梯间：这一块的最后一间是上楼的地方，就画一组台阶（结构差异，不只是墙上的字）。
+	var interior: Variant = _region.get("interior", null)
+	if interior is Dictionary and bool((interior as Dictionary).get("stairwell", false)):
+		_build_stairwell()
+
+
+## 楼梯：贴最后一间的右墙，六级台阶 + 一道扶手，俯视下也能读出「这儿能上楼」。
+func _build_stairwell() -> void:
+	var steps := Node2D.new()
+	steps.name = "Stairwell"
+	var base_x := float(WORLD_TILES.x * TILE_SIZE) - 96.0
+	for index in range(6):
+		var step := Polygon2D.new()
+		step.name = "Stair_%d" % index
+		step.position = Vector2(base_x + float(index) * 12.0, WALK_BOTTOM - float(index + 1) * 10.0)
+		step.polygon = PackedVector2Array([
+			Vector2.ZERO, Vector2(12, 0), Vector2(12, 10), Vector2(0, 10),
+		])
+		step.color = Color("#2b3b4a") if index % 2 == 0 else Color("#354b60")
+		steps.add_child(step)
+	var rail := Polygon2D.new()
+	rail.name = "StairRail"
+	rail.position = Vector2(base_x, WALK_BOTTOM - 62.0)
+	rail.polygon = PackedVector2Array([Vector2.ZERO, Vector2(72, 0), Vector2(72, 1), Vector2(0, 1)])
+	rail.color = Color("#8c8577")
+	steps.add_child(rail)
+	# 向上的箭头：三级台阶一小段折线，一眼看出「这是上楼的地方」而不是地板花纹。
+	for index in range(3):
+		var chevron := Polygon2D.new()
+		chevron.name = "StairArrow_%d" % index
+		chevron.position = Vector2(base_x + 30.0 + float(index) * 5.0, WALK_BOTTOM - 96.0 + float(index) * 6.0)
+		chevron.polygon = PackedVector2Array([
+			Vector2.ZERO, Vector2(5, -5), Vector2(5, -3), Vector2(1, 0), Vector2(5, 3), Vector2(5, 5),
+		])
+		chevron.color = Color("#8c8577")
+		steps.add_child(chevron)
+	_world.add_child(steps)
 
 
 func _build_door(tile_x: int, index: int) -> void:
@@ -2281,9 +2341,9 @@ func _spawn_enemies() -> void:
 ## 某个 x 属于哪个区块（0=A / 1=B / 2=C）：按隔断墙的 tile 边界切。
 func _room_index_of_x(x: float) -> int:
 	var tile_x := x / float(TILE_SIZE)
-	if tile_x < float(ROOM_PARTITION_TILES[0]):
+	if tile_x < float(_partitions[0]):
 		return 0
-	if tile_x < float(ROOM_PARTITION_TILES[1]):
+	if tile_x < float(_partitions[1]):
 		return 1
 	return 2
 
@@ -2293,9 +2353,9 @@ func _room_span(room_index: int) -> Rect2:
 	var left := 0.0
 	var right := float(WORLD_TILES.x * TILE_SIZE)
 	if room_index > 0:
-		left = float(ROOM_PARTITION_TILES[room_index - 1] * TILE_SIZE + ROOM_PARTITION_WIDTH / 2)
-	if room_index < ROOM_PARTITION_TILES.size():
-		right = float(ROOM_PARTITION_TILES[room_index] * TILE_SIZE + ROOM_PARTITION_WIDTH / 2)
+		left = float(_partitions[room_index - 1] * TILE_SIZE + ROOM_PARTITION_WIDTH / 2)
+	if room_index < _partitions.size():
+		right = float(_partitions[room_index] * TILE_SIZE + ROOM_PARTITION_WIDTH / 2)
 	return Rect2(left, WALK_TOP, right - left, WALK_BOTTOM - WALK_TOP)
 
 
@@ -2725,7 +2785,7 @@ func _current_room_node() -> String:
 	return ROOM_NODE_IDS[_current_room_index()]
 
 
-## D11：玩家所在区块索引（0=A / 1=B / 2=C），和 ROOM_PARTITION_TILES 同一判据。
+## D11：玩家所在区块索引（0=A / 1=B / 2=C），和 _partitions 同一判据。
 func _current_room_index() -> int:
 	if _player == null:
 		return 0

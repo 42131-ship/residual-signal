@@ -1760,6 +1760,25 @@ def r48(ctx: Ctx):
             if not (isinstance(beat.get("lines"), list) and beat.get("lines")):
                 yield bad("R48", rel, f"开场拍子 {beat.get('id', '')} 缺旁白")
 
+        # 结构参数（2026-12-08）：interior.partitions 必须两段、递增、留在走道内。
+        for row in regions:
+            rid = str(row.get("id", ""))
+            interior = row.get("interior")
+            if not isinstance(interior, dict):
+                continue
+            parts = interior.get("partitions")
+            if parts is None:
+                continue
+            if not (isinstance(parts, list) and len(parts) == 2 and all(isinstance(v, int) for v in parts)):
+                yield bad("R48", rel, f"{rid} 的 interior.partitions 必须是两个整数")
+            else:
+                first, second = parts
+                # 走道是 40 格宽（corridor.WORLD_TILES.x），不是地图画布；两边各留 4 格墙。
+                if not (4 <= first < second <= 36):
+                    yield bad("R48", rel, f"{rid} 的隔断位置 {parts} 不合法（要 4 <= 第一 < 第二 <= 36）")
+            if "stairwell" in interior and not isinstance(interior["stairwell"], bool):
+                yield bad("R48", rel, f"{rid} 的 stairwell 必须是布尔")
+
         # 容器按区块归属（2026-12-08）：每个能进的区块至少一件自己的容器；
         # 顶层 containers 写的「主要归属」必须真的在该区块的 props 里。
         containers_doc = ctx.get("data/loot/containers.json")

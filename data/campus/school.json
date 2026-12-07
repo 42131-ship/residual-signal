@@ -77,7 +77,12 @@
           "教室3",
           "实验室"
         ],
-        "stair": "east"
+        "stair": "east",
+        "partitions": [
+          12,
+          26
+        ],
+        "stairwell": false
       },
       "map_label": "主楼",
       "props": [
@@ -129,7 +134,12 @@
           "器材室",
           "教务"
         ],
-        "stair": "none"
+        "stair": "none",
+        "partitions": [
+          12,
+          26
+        ],
+        "stairwell": false
       },
       "props": [
         "first_aid_cabinet",
@@ -169,7 +179,12 @@
         "rooms": [
           "看台"
         ],
-        "stair": "none"
+        "stair": "none",
+        "partitions": [
+          12,
+          26
+        ],
+        "stairwell": false
       },
       "props": [
         "locker_bank",
@@ -275,7 +290,12 @@
           "宿舍走廊",
           "水房"
         ],
-        "stair": "middle"
+        "stair": "middle",
+        "partitions": [
+          10,
+          30
+        ],
+        "stairwell": false
       },
       "map_label": "宿舍",
       "props": [
@@ -319,7 +339,12 @@
           "就餐区",
           "后厨"
         ],
-        "stair": "west"
+        "stair": "west",
+        "partitions": [
+          12,
+          26
+        ],
+        "stairwell": false
       },
       "map_label": "食堂",
       "props": [
@@ -382,7 +407,12 @@
           "东廊",
           "楼梯间"
         ],
-        "stair": "corner"
+        "stair": "corner",
+        "partitions": [
+          9,
+          29
+        ],
+        "stairwell": true
       },
       "map_label": "角楼",
       "props": [
@@ -430,7 +460,12 @@
         "rooms": [
           "传达室"
         ],
-        "stair": "none"
+        "stair": "none",
+        "partitions": [
+          12,
+          26
+        ],
+        "stairwell": false
       },
       "map_label": "校门",
       "props": [

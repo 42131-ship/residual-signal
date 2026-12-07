@@ -56,6 +56,12 @@ func _run() -> void:
 	_check(str(main_profile["layout"]) != str(corner_profile["layout"]),
 		"prop placement must differ per region: %s vs %s"
 		% [str(main_profile["layout"]), str(corner_profile["layout"])])
+	# ③.7 结构也要不一样：隔断位置不同（门厅宽/走道长）+ 楼梯间只在角楼
+	_check(str(main_profile["partitions"]) != str(corner_profile["partitions"]),
+		"room structure must differ per region: %s vs %s"
+		% [str(main_profile["partitions"]), str(corner_profile["partitions"])])
+	_check(bool(corner_profile["stairwell"]) and not bool(main_profile["stairwell"]),
+		"the stairwell belongs to the corner building only")
 
 	# ④ 截图必须真的不一样（换皮检查的机器口径）。
 	# 门槛 200：同一条走廊的「同一张脸」大约差 20 以内；两块换掉 4~5 件家具 + 房间名后差 ~300。
@@ -107,6 +113,9 @@ func _probe(region_id: String, shot: String) -> Dictionary:
 				prop_layout.append("%s@%d" % [str(sprite.name), int(sprite.position.x)])
 	visible_props.sort()
 	prop_layout.sort()
+	# 结构：隔断格子 + 楼梯间
+	var partitions: Array = (corridor._partitions as Array).duplicate()
+	var stairwell := corridor.get_node_or_null("World/Stairwell") != null
 	var hud := str(corridor._hud_line())
 	var region_label := str((corridor._region as Dictionary).get("label", ""))
 	_check(hud.contains(region_label),
@@ -143,6 +152,8 @@ func _probe(region_id: String, shot: String) -> Dictionary:
 		"labels": labels,
 		"props": visible_props,
 		"layout": prop_layout,
+		"partitions": partitions,
+		"stairwell": stairwell,
 	}
 
 
