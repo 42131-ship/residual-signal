@@ -91,7 +91,19 @@
         "fire_extinguisher",
         "classroom_plaque",
         "notice_board_torn"
-      ]
+      ],
+      "prop_layout": {
+        "locker_bank": 80,
+        "wall_clock_stopped": 64,
+        "first_aid_cabinet": 416,
+        "desk_flipped": 144,
+        "classroom_plaque": 264,
+        "notice_board_torn": 336,
+        "window_night": 288,
+        "light_dead": 392,
+        "fire_extinguisher": 368,
+        "door_broken": 240
+      }
     },
     {
       "id": "west_wing",
@@ -125,7 +137,14 @@
         "light_dead",
         "mop_bucket",
         "wall_clock_stopped"
-      ]
+      ],
+      "prop_layout": {
+        "first_aid_cabinet": 300,
+        "mop_bucket": 470,
+        "light_dead": 360,
+        "wall_clock_stopped": 96,
+        "door_broken": 240
+      }
     },
     {
       "id": "grandstand",
@@ -157,7 +176,13 @@
         "light_dead",
         "fire_extinguisher",
         "chair_toppled"
-      ]
+      ],
+      "prop_layout": {
+        "locker_bank": 128,
+        "chair_toppled": 272,
+        "fire_extinguisher": 344,
+        "light_dead": 400
+      }
     },
     {
       "id": "track_field",
@@ -260,7 +285,15 @@
         "mop_bucket",
         "window_night",
         "light_dead"
-      ]
+      ],
+      "prop_layout": {
+        "locker_bank": 96,
+        "mop_bucket": 360,
+        "drinking_fountain": 520,
+        "window_night": 232,
+        "light_dead": 448,
+        "door_broken": 240
+      }
     },
     {
       "id": "canteen",
@@ -295,7 +328,14 @@
         "chair_toppled",
         "light_dead",
         "fire_extinguisher"
-      ]
+      ],
+      "prop_layout": {
+        "trash_bin": 208,
+        "mop_bucket": 328,
+        "chair_toppled": 432,
+        "light_dead": 520,
+        "fire_extinguisher": 96
+      }
     },
     {
       "id": "corner_building",
@@ -355,7 +395,18 @@
         "notice_board_torn",
         "light_dead",
         "fire_extinguisher"
-      ]
+      ],
+      "prop_layout": {
+        "locker_bank": 128,
+        "drinking_fountain": 96,
+        "intercom_broken": 216,
+        "chair_toppled": 320,
+        "notice_board_torn": 480,
+        "light_dead": 400,
+        "fire_extinguisher": 560,
+        "door_broken": 240,
+        "first_aid_cabinet": 520
+      }
     },
     {
       "id": "gate",
@@ -388,7 +439,14 @@
         "intercom_broken",
         "light_dead",
         "wall_clock_stopped"
-      ]
+      ],
+      "prop_layout": {
+        "locker_bank": 96,
+        "intercom_broken": 176,
+        "light_dead": 320,
+        "wall_clock_stopped": 64,
+        "door_broken": 240
+      }
     },
     {
       "id": "parking",

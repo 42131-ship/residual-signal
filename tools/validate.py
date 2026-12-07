@@ -1774,6 +1774,22 @@ def r48(ctx: Ctx):
             here = [p for p in props_by_region[rid] if p in catalog_ids]
             if not here:
                 yield bad("R48", rel, f"区块 {rid} 一件容器都没有（进去什么都搜不到）")
+        # 家具摆位（2026-12-08）：prop_layout 只能覆盖这个区块真的摆的道具，x 必须落在走道里。
+        for row in regions:
+            rid = str(row.get("id", ""))
+            layout = row.get("prop_layout")
+            if layout is None:
+                continue
+            if not isinstance(layout, dict):
+                yield bad("R48", rel, f"{rid} 的 prop_layout 必须是对象")
+                continue
+            props_here = props_by_region.get(rid, [])
+            for prop_id, x in layout.items():
+                if str(prop_id) not in props_here:
+                    yield bad("R48", rel, f"{rid} 的 prop_layout 里有没摆的道具 {prop_id}")
+                if not isinstance(x, (int, float)) or x < 0 or x > 640:
+                    yield bad("R48", rel, f"{rid} 的 {prop_id} 摆位 {x} 出了走道（0..640）")
+
         for entry in _doc_list(doc, "containers"):
             cid = str(entry.get("id", ""))
             region = str(entry.get("region", ""))

@@ -429,6 +429,15 @@ func _apply_region_props() -> void:
 		if prop == null:
 			continue
 		prop.visible = allowed.has(str(prop.name))
+	# 家具摆位：同一件东西在不同区块摆在不同 x（y 由道具类型决定，不动）。
+	# 只挪 visible 的——藏起来的挪了也没人看见，还会误导门禁的「落点必须不同」。
+	var layout: Variant = _region.get("prop_layout", null)
+	if layout is Dictionary:
+		for prop_id: Variant in (layout as Dictionary):
+			var prop := props.get_node_or_null(NodePath(str(prop_id))) as Node2D
+			if prop == null or not prop.visible:
+				continue
+			prop.position = Vector2(float((layout as Dictionary)[prop_id]), prop.position.y)
 
 
 ## 道具是否属于当前区块（被藏掉的道具不算「在这儿」）。

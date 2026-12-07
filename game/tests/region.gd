@@ -52,6 +52,10 @@ func _run() -> void:
 		% [str(main_profile["props"]), str(corner_profile["props"])])
 	_check((main_profile["props"] as Array).size() > 0 and (corner_profile["props"] as Array).size() > 0,
 		"both regions must keep some props")
+	# ③.6 同一件家具在两块的**摆位**也得不一样（prop_layout 的验收）
+	_check(str(main_profile["layout"]) != str(corner_profile["layout"]),
+		"prop placement must differ per region: %s vs %s"
+		% [str(main_profile["layout"]), str(corner_profile["layout"])])
 
 	# ④ 截图必须真的不一样（换皮检查的机器口径）。
 	# 门槛 200：同一条走廊的「同一张脸」大约差 20 以内；两块换掉 4~5 件家具 + 房间名后差 ~300。
@@ -91,15 +95,18 @@ func _probe(region_id: String, shot: String) -> Dictionary:
 	var labels: Array[String] = []
 	for index in range(3):
 		labels.append(str(corridor._room_label(index)))
-	# 可见道具清单：被区块藏掉的不算（家具差异靠它证明，不靠镜头取景）
+	# 可见道具清单 + 摆位：被区块藏掉的不算（家具差异靠它证明，不靠镜头取景）
 	var visible_props: Array[String] = []
+	var prop_layout: Array[String] = []
 	var props_root := corridor.get_node_or_null("Props")
 	if props_root != null:
 		for child: Node in props_root.get_children():
 			var sprite := child as Sprite2D
 			if sprite != null and sprite.visible:
 				visible_props.append(str(sprite.name))
+				prop_layout.append("%s@%d" % [str(sprite.name), int(sprite.position.x)])
 	visible_props.sort()
+	prop_layout.sort()
 	var hud := str(corridor._hud_line())
 	var region_label := str((corridor._region as Dictionary).get("label", ""))
 	_check(hud.contains(region_label),
@@ -135,6 +142,7 @@ func _probe(region_id: String, shot: String) -> Dictionary:
 		"points": points,
 		"labels": labels,
 		"props": visible_props,
+		"layout": prop_layout,
 	}
 
 
