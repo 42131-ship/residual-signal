@@ -42,6 +42,15 @@ func _run() -> void:
 		"corridor must enter %s, got %s" % [from_id, str(corridor.region_id())])
 	_check(str(corridor.region_next_id()) == next_id,
 		"%s must lead to %s, got %s" % [from_id, next_id, str(corridor.region_next_id())])
+	# 从区块门走进来的：必须有地名过场（黑场 + 区块名），而且 1.2 秒后自己消失
+	var title := corridor.get_node_or_null("RegionTitle")
+	_check(title != null, "arriving through the gate must play the region title card")
+	if title != null:
+		var shade := title.get_node_or_null("Shade") as ColorRect
+		_check(shade != null, "the title card needs its dark shade")
+		_check(shade != null and shade.color.a > 0.5, "the shade must start opaque")
+	await _wait_seconds(1.4)
+	_check(corridor.get_node_or_null("RegionTitle") == null, "the title card must clean itself up")
 
 	# ② 还没走到门口：不亮提示、按 E 不发请求
 	var player: Player = corridor._player
@@ -105,6 +114,11 @@ func _run() -> void:
 	_check(RegionState.visited.size() == 1,
 		"after reset the visited list starts fresh, got %s" % str(RegionState.visited))
 	_finish()
+
+
+func _wait_seconds(seconds: float) -> void:
+	for _index in range(int(seconds * 60.0)):
+		await process_frame
 
 
 func _capture(corridor: Node2D, label: String) -> void:

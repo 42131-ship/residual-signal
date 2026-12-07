@@ -92,5 +92,5 @@
   "rules_ci_green": true,
   "rules_ci_note": "2026-11-26 首跑即绿（.github/workflows/rules.yml：validate 47 条 + selftest 25 夹具 + gd_sanity 结构）；badge = passing",
   "interruption_test_pass": true,
-  "next_focus": "区块门已接通（走廊尽头 548..596 = 往里走，≥596 = 离场）；下一刀：区块之间的过场/加载（现在换块 = 重进走廊）、容器归属按区块、以及把 route 上的 9 块都填上真内容"
+  "next_focus": "容器已按区块归属（主楼=储物柜+急救柜 / 食堂=垃圾桶 / 角楼=储物柜+急救柜…），换块有地名过场；下一刀：把 interior.rooms 做成能进的房间（门厅/楼梯间/后厨各自一张图），并把 route 上 9 块的内容填起来"
 }

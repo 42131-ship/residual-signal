@@ -1760,6 +1760,31 @@ def r48(ctx: Ctx):
             if not (isinstance(beat.get("lines"), list) and beat.get("lines")):
                 yield bad("R48", rel, f"开场拍子 {beat.get('id', '')} 缺旁白")
 
+        # 容器按区块归属（2026-12-08）：每个能进的区块至少一件自己的容器；
+        # 顶层 containers 写的「主要归属」必须真的在该区块的 props 里。
+        containers_doc = ctx.get("data/loot/containers.json")
+        catalog_ids = {str(c.get("id", "")) for c in _doc_list(containers_doc, "containers")}
+        props_by_region: dict[str, list[str]] = {}
+        for row in regions:
+            rid = str(row.get("id", ""))
+            props = row.get("props") if isinstance(row.get("props"), list) else []
+            props_by_region[rid] = [str(p) for p in props]
+            if not isinstance(row.get("interior"), dict):
+                continue
+            here = [p for p in props_by_region[rid] if p in catalog_ids]
+            if not here:
+                yield bad("R48", rel, f"区块 {rid} 一件容器都没有（进去什么都搜不到）")
+        for entry in _doc_list(doc, "containers"):
+            cid = str(entry.get("id", ""))
+            region = str(entry.get("region", ""))
+            if cid not in catalog_ids:
+                yield bad("R48", rel, f"containers 里的 {cid} 不在 containers.json 目录里")
+                continue
+            if region not in props_by_region:
+                yield bad("R48", rel, f"容器 {cid} 挂在未知区块 {region}")
+            elif cid not in props_by_region[region]:
+                yield bad("R48", rel, f"容器 {cid} 的主要归属是 {region}，但它的 props 里没有它")
+
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="残余信号 校验器 R01-R30")

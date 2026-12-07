@@ -44,8 +44,24 @@ func _run() -> void:
 		_finish()
 		return
 
-	# ① 两个容器都能搜：面板标题正确、锁移动、有随机物品与件数，并截图。
+	# ① 这一块**自己的**容器都能搜：面板标题正确、锁移动、有随机物品与件数，并截图。
+	# 2026-12-08 起容器按区块归属（主楼只有储物柜 + 急救柜；垃圾桶在食堂），
+	# 所以搜的是「当前区块摆出来的那几个」，不是写死三个。
+	var here: Array[String] = []
 	for id: String in CONTAINERS:
+		if _corridor._prop_active(id):
+			here.append(id)
+	_check(here.size() >= 2,
+		"this region should keep at least 2 containers, got %s" % str(here))
+	# 不在这一块的容器必须真的消失：道具不显示、也不在检查表里
+	for id: String in CONTAINERS:
+		if here.has(id):
+			continue
+		_check(not _corridor._prop_active(id),
+			"%s must be hidden in region %s" % [id, str(_corridor.region_id())])
+		_check(not _corridor._inspection_order.has(id),
+			"%s must not be inspectable in region %s" % [id, str(_corridor.region_id())])
+	for id: String in here:
 		var spec: Dictionary = CONTAINERS[id]
 		await _place(float(spec["x"]), float(spec["y"]))
 		_check(_corridor._nearest_inspection_id() == id, "%s is not the nearest target" % id)

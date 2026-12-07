@@ -354,6 +354,8 @@ func _ready() -> void:
 	_refresh_hud_stats()
 	Analytics.track("run_enter", {"mode": "story", "day": int(_run.day), "building": _current_building})
 	_maybe_start_intro()
+	# 从区块门走进来的：先糊一层黑再淡开，中间浮出区块名（开局/继续不放）。
+	_show_region_title()
 
 
 ## 主菜单「新游戏」会拿一次开场票；没有票（继续 / 门禁 / 复跑）就一个字都不放。
@@ -550,6 +552,34 @@ func threat_strength() -> float:
 
 func region_id() -> String:
 	return _region_id
+
+
+## 换块的过场：一块黑场淡出 + 区块名浮一下（0.9 秒）。
+## 只有「从区块门走进来」才放；开局/继续/门禁都不放（不然每次进场景都糊一层）。
+func _show_region_title() -> void:
+	if not RegionState.arrived_via_gate:
+		return
+	var label := str(_region.get("label", ""))
+	if label.is_empty():
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "RegionTitle"
+	layer.layer = 55
+	add_child(layer)
+	var canvas := Vector2(ScreenLayout.canvas_of(self))
+	var shade := ColorRect.new()
+	shade.name = "Shade"
+	shade.color = Color(0, 0, 0, 1)
+	shade.size = canvas
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(shade)
+	var origin := Vector2(ScreenLayout.origin_of(self))
+	var width := float(PixelFont.width_of(label))
+	PixelFont.draw(layer, label, Vector2(origin.x + (384.0 - width) * 0.5, origin.y + 96.0), Color("#f6f6f0"))
+	# 淡出黑场（0.45s），再留半秒让人看清名字，最后整层扔掉。
+	var tween := create_tween()
+	tween.tween_property(shade, "color:a", 0.0, 0.45)
+	get_tree().create_timer(1.2).timeout.connect(layer.queue_free)
 
 
 ## 校园图 route 上这一块的下一块；已经是最后一块就返回空。

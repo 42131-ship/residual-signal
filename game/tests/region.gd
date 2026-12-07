@@ -53,10 +53,12 @@ func _run() -> void:
 	_check((main_profile["props"] as Array).size() > 0 and (corner_profile["props"] as Array).size() > 0,
 		"both regions must keep some props")
 
-	# ④ 截图必须真的不一样（换皮检查的机器口径）
+	# ④ 截图必须真的不一样（换皮检查的机器口径）。
+	# 门槛 200：同一条走廊的「同一张脸」大约差 20 以内；两块换掉 4~5 件家具 + 房间名后差 ~300。
+	# 道具集合的差异由 ③.5 精确断言，这里只防「两个区块拍出来一模一样」。
 	var diff := _pixel_diff("res://design/previews/REGION_main_building.png",
 		"res://design/previews/REGION_corner_building.png")
-	_check(diff > 400, "the two regions must look different on screen, diff=%d px" % diff)
+	_check(diff > 200, "the two regions must look different on screen, diff=%d px" % diff)
 	_finish()
 
 
@@ -103,6 +105,10 @@ func _probe(region_id: String, shot: String) -> Dictionary:
 	_check(hud.contains(region_label),
 		"%s: HUD must name the region (%s), got %s" % [region_id, region_label, hud])
 
+	# 截图零：刚进门的地名过场（黑场 + 区块名），然后等它淡完再拍房间
+	await _capture("REGION_%s_title" % region_id)
+	await _wait_seconds(1.4)
+
 	# 截图一：把镜头放到 A/B 交界（家具差异在这儿最明显：课桌/班级牌 vs 饮水机/广播）
 	corridor.set_lights_out(false)
 	corridor._threat_woken = true
@@ -130,6 +136,25 @@ func _probe(region_id: String, shot: String) -> Dictionary:
 		"labels": labels,
 		"props": visible_props,
 	}
+
+
+func _wait_seconds(seconds: float) -> void:
+	for _index in range(int(seconds * 60.0)):
+		await process_frame
+
+
+func _capture(label: String) -> void:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var rendered := root.get_texture().get_image()
+	if rendered == null or rendered.is_empty():
+		_check(false, "capture failed: " + label)
+		return
+	var path := "res://design/previews/%s.png" % label
+	if rendered.save_png(ProjectSettings.globalize_path(path)) == OK:
+		print("REGION_SHOT %s" % path)
+	else:
+		_check(false, "could not save " + path)
 
 
 func _save_shot(label: String) -> void:

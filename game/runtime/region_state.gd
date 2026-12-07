@@ -14,6 +14,8 @@ const DEFAULT_REGION := "main_building"
 static var _requested := ""
 ## 这一趟已经进过的区块（按进入顺序）。门禁/以后的「校园图探索度」都读它。
 static var visited: Array[String] = []
+## 这一次进区块是「从区块门走进来的」还是「直接开局」——决定要不要放地名过场。
+static var arrived_via_gate := false
 ## 门禁开关：道具场景那两条门禁（corridor-inspect / corridor-preview）测的是**整栋楼的
 ## 15 件道具**本身，不测区块过滤。它们把这里置 true，走廊就不按区块藏道具。
 ## 正常游玩永远是 false——区块过滤才是玩法。
@@ -32,6 +34,7 @@ static func pending() -> String:
 static func consume() -> String:
 	var value := _requested
 	_requested = ""
+	arrived_via_gate = not value.is_empty()
 	var region_id := value if not value.is_empty() else DEFAULT_REGION
 	if not visited.has(region_id):
 		visited.append(region_id)
@@ -42,4 +45,5 @@ static func consume() -> String:
 static func reset() -> void:
 	_requested = ""
 	visited.clear()
+	arrived_via_gate = false
 	props_unfiltered = false

@@ -83,7 +83,6 @@
       "props": [
         "locker_bank",
         "first_aid_cabinet",
-        "trash_bin",
         "door_broken",
         "desk_flipped",
         "window_night",
@@ -121,9 +120,7 @@
         "stair": "none"
       },
       "props": [
-        "locker_bank",
         "first_aid_cabinet",
-        "trash_bin",
         "door_broken",
         "light_dead",
         "mop_bucket",
@@ -157,8 +154,6 @@
       },
       "props": [
         "locker_bank",
-        "first_aid_cabinet",
-        "trash_bin",
         "light_dead",
         "fire_extinguisher",
         "chair_toppled"
@@ -260,8 +255,6 @@
       "map_label": "宿舍",
       "props": [
         "locker_bank",
-        "first_aid_cabinet",
-        "trash_bin",
         "door_broken",
         "drinking_fountain",
         "mop_bucket",
@@ -297,8 +290,6 @@
       },
       "map_label": "食堂",
       "props": [
-        "locker_bank",
-        "first_aid_cabinet",
         "trash_bin",
         "mop_bucket",
         "chair_toppled",
@@ -357,7 +348,6 @@
       "props": [
         "locker_bank",
         "first_aid_cabinet",
-        "trash_bin",
         "door_broken",
         "drinking_fountain",
         "intercom_broken",
@@ -394,8 +384,6 @@
       "map_label": "校门",
       "props": [
         "locker_bank",
-        "first_aid_cabinet",
-        "trash_bin",
         "door_broken",
         "intercom_broken",
         "light_dead",
