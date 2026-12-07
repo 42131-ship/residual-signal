@@ -586,6 +586,61 @@ func region_id() -> String:
 	return _region_id
 
 
+## 这一块的一次性事件（做过了就返回空）。
+func _region_event() -> Dictionary:
+	var value: Variant = _region.get("event", null)
+	if not value is Dictionary:
+		return {}
+	var event: Dictionary = value as Dictionary
+	if str(event.get("id", "")).is_empty():
+		return {}
+	if RegionState.event_fired(_region_id, str(event["id"])):
+		return {}
+	return event
+
+
+## 站在事件点旁边了没（±28px，和交互同一套手感）。
+func _at_event_spot() -> bool:
+	var event := _region_event()
+	if event.is_empty() or _player == null:
+		return false
+	return absf(_player.global_position.x - float(event.get("x", 0.0))) <= 28.0
+
+
+## 触发一次性事件：grant（给道具）/ calm（回镇定+推进小时）/ noise_food（噪声换吃的）。
+func _fire_region_event() -> void:
+	var event := _region_event()
+	if event.is_empty():
+		return
+	var kind := str(event.get("kind", ""))
+	var event_id := str(event.get("id", ""))
+	match kind:
+		"grant":
+			var item_id := str(event.get("item", ""))
+			if not item_id.is_empty() and _inventory != null:
+				_inventory.add(item_id)
+				_toast_combat("拿到 " + str(_loot.item_name(item_id) if _loot != null else item_id))
+		"calm":
+			_san = clampf(_san + float(event.get("san", 0.0)), 0.0, SAN_MAX)
+			_refresh_dizzy()
+			advance_hours(float(event.get("hours", 0.0)))
+			_toast_combat("插销落下，喘了口气")
+		"noise_food":
+			_emit_noise(int(event.get("noise", 0)))
+			for item_id: Variant in event.get("items", []):
+				if _inventory != null:
+					_inventory.add(str(item_id))
+			_toast_combat("动静不小，但拿到了吃的")
+		_:
+			return
+	RegionState.mark_event_fired(_region_id, event_id)
+	# 台词：一次事件两行，第一行进战斗提示条，第二行进调查面板（复用现有面板不另造 UI）。
+	var lines: Array = event.get("lines", [])
+	if lines.size() >= 2:
+		_show_panel(str(event.get("label", "")), lines, "event:" + event_id)
+	_refresh_hud_stats()
+
+
 ## 换块的过场：一块黑场淡出 + 区块名浮一下（0.9 秒）。
 ## 只有「从区块门走进来」才放；开局/继续/门禁都不放（不然每次进场景都糊一层）。
 func _show_region_title() -> void:
@@ -2042,6 +2097,14 @@ func _refresh_hud_stats() -> void:
 	# 敌人数量不暴露（玩家不该拥有「还剩几只」这种上帝视角仪表）。
 	if _at_exit:
 		_draw_hint(_hud_stats_root, "leave", Vector2(8, 132), HUD_INK)
+	elif _at_event_spot():
+		# 一次性事件：把「要做什么」写出来（按 E · 翻器材堆），别让玩家猜这堆东西能不能动。
+		var event := _region_event()
+		var label := str(event.get("label", ""))
+		var event_hint := InputHints.get_hint("event_use")
+		if not label.is_empty():
+			event_hint = "%s · %s" % [event_hint, label]
+		_draw_hud_outlined(_hud_stats_root, event_hint, Vector2(8, 132), HUD_INK)
 	elif _at_region_gate:
 		# 往里走：把下一块的名字写出来（「按 E 往里走 · 西副楼」），别让玩家猜门后是什么。
 		var hint := InputHints.get_hint("region_go")
@@ -3078,6 +3141,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var pickup_target := _nearest_inspection_id()
 		if not pickup_target.is_empty() and _loot != null and _loot.has_container(pickup_target):
 			_begin_search(pickup_target)
+			_consume_input()
+			return
+		# 区块事件优先于门与出口：站在器材堆/插销/后厨前面时，玩家要的是「做这件事」。
+		if _at_event_spot():
+			_fire_region_event()
 			_consume_input()
 			return
 		# 区块门优先于离场点：站在走廊尽头时，玩家要的是「往里走」而不是「换楼」。

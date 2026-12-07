@@ -1760,6 +1760,28 @@ def r48(ctx: Ctx):
             if not (isinstance(beat.get("lines"), list) and beat.get("lines")):
                 yield bad("R48", rel, f"开场拍子 {beat.get('id', '')} 缺旁白")
 
+        # 一次性事件（2026-12-08）：形状必须完整，否则玩家走到跟前什么都不会发生。
+        for row in regions:
+            rid = str(row.get("id", ""))
+            event = row.get("event")
+            if event is None:
+                continue
+            if not isinstance(event, dict):
+                yield bad("R48", rel, f"{rid} 的 event 必须是对象")
+                continue
+            if not str(event.get("id", "")):
+                yield bad("R48", rel, f"{rid} 的 event 缺 id")
+            if str(event.get("kind", "")) not in ("grant", "calm", "noise_food"):
+                yield bad("R48", rel, f"{rid} 的 event.kind 不合法：{event.get('kind')}")
+            x = event.get("x")
+            if not isinstance(x, (int, float)) or x < 0 or x > 640:
+                yield bad("R48", rel, f"{rid} 的 event.x 出了走道（0..640）")
+            lines = event.get("lines")
+            if not (isinstance(lines, list) and len(lines) >= 2):
+                yield bad("R48", rel, f"{rid} 的 event 至少要两行台词")
+            if str(event.get("kind", "")) == "grant" and not str(event.get("item", "")):
+                yield bad("R48", rel, f"{rid} 的 grant 事件必须写 item")
+
         # 结构参数（2026-12-08）：interior.partitions 必须两段、递增、留在走道内。
         for row in regions:
             rid = str(row.get("id", ""))

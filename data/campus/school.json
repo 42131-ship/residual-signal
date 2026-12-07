@@ -197,6 +197,17 @@
         "chair_toppled": 272,
         "fire_extinguisher": 344,
         "light_dead": 400
+      },
+      "event": {
+        "id": "gear_stash",
+        "kind": "grant",
+        "x": 300,
+        "label": "翻器材堆",
+        "item": "crowbar",
+        "lines": [
+          "器材堆里压着一根撬棍。",
+          "握在手里比拳头实在。"
+        ]
       }
     },
     {
@@ -360,6 +371,21 @@
         "chair_toppled": 432,
         "light_dead": 520,
         "fire_extinguisher": 96
+      },
+      "event": {
+        "id": "kitchen_noise",
+        "kind": "noise_food",
+        "x": 300,
+        "label": "拉开后厨门",
+        "noise": 3,
+        "items": [
+          "canned_food",
+          "biscuits"
+        ],
+        "lines": [
+          "后厨的排风扇还在转，一开就更响。",
+          "案板上还留着两罐没开封的。"
+        ]
       }
     },
     {
@@ -481,6 +507,18 @@
         "light_dead": 320,
         "wall_clock_stopped": 64,
         "door_broken": 240
+      },
+      "event": {
+        "id": "lock_the_door",
+        "kind": "calm",
+        "x": 236,
+        "label": "把门插上",
+        "san": 0.25,
+        "hours": 1.0,
+        "lines": [
+          "插销落下去，走廊的声音隔了一层。",
+          "你靠着门坐了一会儿。"
+        ]
       }
     },
     {

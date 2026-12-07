@@ -16,6 +16,22 @@ static var _requested := ""
 static var visited: Array[String] = []
 ## 这一次进区块是「从区块门走进来的」还是「直接开局」——决定要不要放地名过场。
 static var arrived_via_gate := false
+## 已经做过的一次性事件（`区块:事件`）。区块事件一辈子只给一次，重进场景不再刷。
+static var fired_events: Array[String] = []
+
+
+static func event_key(region_id: String, event_id: String) -> String:
+	return "%s:%s" % [region_id, event_id]
+
+
+static func event_fired(region_id: String, event_id: String) -> bool:
+	return fired_events.has(event_key(region_id, event_id))
+
+
+static func mark_event_fired(region_id: String, event_id: String) -> void:
+	var key := event_key(region_id, event_id)
+	if not fired_events.has(key):
+		fired_events.append(key)
 ## 门禁开关：道具场景那两条门禁（corridor-inspect / corridor-preview）测的是**整栋楼的
 ## 15 件道具**本身，不测区块过滤。它们把这里置 true，走廊就不按区块藏道具。
 ## 正常游玩永远是 false——区块过滤才是玩法。
@@ -47,3 +63,4 @@ static func reset() -> void:
 	visited.clear()
 	arrived_via_gate = false
 	props_unfiltered = false
+	fired_events.clear()
