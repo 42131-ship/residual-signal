@@ -165,6 +165,9 @@ var _travel: TravelService
 var _at_exit := false
 ## 走到这个 x 就算站在出口（尽头墙在 576，玩家被夹在 ~600）。
 const EXIT_HINT_X := 596.0
+## 区块门：走到这里按交互，就「往里走」到校园图上的下一块（主楼 → 西副楼 → …）。
+## 比离场点（EXIT_HINT_X）早一点，两个交互不抢同一格。
+const REGION_GATE_X := 548.0
 ## 出口选楼：打开旅行图，图上只列相邻且可达的楼。
 var _current_building := "school"
 ## 今天去过哪几栋（地图上用一条短线标出来）。
@@ -243,6 +246,8 @@ var _threat_woken := false
 var _region_id: String = RegionState.DEFAULT_REGION
 var _region: Dictionary = {}
 var _campus: Dictionary = {}
+## 走到区块门（REGION_GATE_X 之后）就算「站在往里走的门口」。
+var _at_region_gate := false
 ## 威胁方向提示：-1 左 / +1 右 / 0 无；强度 0..1。屏幕左右两条边走它。
 var _threat_side := 0
 var _threat_strength := 0.0
@@ -545,6 +550,51 @@ func threat_strength() -> float:
 
 func region_id() -> String:
 	return _region_id
+
+
+## 校园图 route 上这一块的下一块；已经是最后一块就返回空。
+func _region_next_id() -> String:
+	var route: Variant = _campus.get("route", [])
+	if not route is Array:
+		return ""
+	var index := (route as Array).find(_region_id)
+	if index < 0 or index + 1 >= (route as Array).size():
+		return ""
+	return str((route as Array)[index + 1])
+
+
+## 下一块的显示名（HUD 提示用），没有就空。
+func _region_next_label() -> String:
+	var next_id := _region_next_id()
+	if next_id.is_empty():
+		return ""
+	for row: Variant in _campus.get("regions", []):
+		if row is Dictionary and str((row as Dictionary).get("id", "")) == next_id:
+			return str((row as Dictionary).get("label", next_id))
+	return next_id
+
+
+## 往里走：把下一块记进 RegionState，重场景（正片里）；门禁里只验证请求，不真的换场景。
+func _advance_region() -> void:
+	var next_id := _region_next_id()
+	if next_id.is_empty():
+		return
+	RegionState.request(next_id)
+	_persist_run()
+	var tree := get_tree()
+	if tree == null or tree.current_scene != self:
+		# 门禁/手动 add 的实例：只让请求生效，不换场景（和 main_menu._enter_game 同一套规矩）。
+		return
+	tree.call_deferred("change_scene_to_file", "res://game/scenes/corridor.tscn")
+
+
+## 门禁口：站在区块门口了没 / 下一块是谁。
+func at_region_gate() -> bool:
+	return _at_region_gate
+
+
+func region_next_id() -> String:
+	return _region_next_id()
 
 
 ## 灯全灭：关手电 + 环境亮度压到 LIGHTS_OUT_SCALE（不是纯黑，走廊轮廓还得看得见）。
@@ -1893,6 +1943,12 @@ func _refresh_hud_stats() -> void:
 	# 敌人数量不暴露（玩家不该拥有「还剩几只」这种上帝视角仪表）。
 	if _at_exit:
 		_draw_hint(_hud_stats_root, "leave", Vector2(8, 132), HUD_INK)
+	elif _at_region_gate:
+		# 往里走：把下一块的名字写出来（「按 E 往里走 · 西副楼」），别让玩家猜门后是什么。
+		var hint := InputHints.get_hint("region_go")
+		var next_label := _region_next_label()
+		var text := hint if next_label.is_empty() else "%s · %s" % [hint, next_label]
+		_draw_hud_outlined(_hud_stats_root, text, Vector2(8, 132), HUD_INK)
 	elif _combat_message_frames > 0 and not _combat_message.is_empty():
 		_draw_hud_outlined(_hud_stats_root, _combat_message, Vector2(8, 132), HUD_INK)
 
@@ -2815,6 +2871,14 @@ func _process(delta: float) -> void:
 	if near_exit != _at_exit:
 		_at_exit = near_exit
 		_refresh_hud_stats()
+	# 区块门：只有「route 上还有下一块」时才存在（最后一块只能从离场点走）。
+	# 而且**和离场点不重叠**：548..596 是「往里走」，≥596 才是「离场」——
+	# 两段重叠会让站在尽头的人按 E 时不知道该出门还是该换楼（corridor-exit 就是这么红的）。
+	var near_gate := _player != null and _player.position.x >= REGION_GATE_X \
+		and _player.position.x < EXIT_HINT_X and not _region_next_id().is_empty()
+	if near_gate != _at_region_gate:
+		_at_region_gate = near_gate
+		_refresh_hud_stats()
 	if _combat_message_frames > 0:
 		_combat_message_frames -= 1
 		if _combat_message_frames == 0:
@@ -2915,6 +2979,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var pickup_target := _nearest_inspection_id()
 		if not pickup_target.is_empty() and _loot != null and _loot.has_container(pickup_target):
 			_begin_search(pickup_target)
+			_consume_input()
+			return
+		# 区块门优先于离场点：站在走廊尽头时，玩家要的是「往里走」而不是「换楼」。
+		if _at_region_gate:
+			_advance_region()
 			_consume_input()
 			return
 		if _at_exit:

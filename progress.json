@@ -10,7 +10,7 @@
     "vertical_slice": {
       "status": "done",
       "pct": 100,
-      "evidence": "学校走廊可玩闭环；45 条 Godot 门禁全绿（2026-12-08）"
+      "evidence": "学校走廊可玩闭环；46 条 Godot 门禁全绿（2026-12-08）"
     },
     "data_rules_gate": {
       "status": "done",
@@ -74,9 +74,9 @@
     }
   },
   "gates": {
-    "pipeline_steps": 58,
-    "godot_gates": 45,
-    "green": 45,
+    "pipeline_steps": 59,
+    "godot_gates": 46,
+    "green": 46,
     "broken": [],
     "last_run": "2026-12-08",
     "wall_clock_seconds": 150
@@ -92,5 +92,5 @@
   "rules_ci_green": true,
   "rules_ci_note": "2026-11-26 首跑即绿（.github/workflows/rules.yml：validate 47 条 + selftest 25 夹具 + gd_sanity 结构）；badge = passing",
   "interruption_test_pass": true,
-  "next_focus": "区块参数化两刀已落（敌人/房间名/HUD/家具都跟校园图走）；下一刀：区块之间的门接通（校园图真正能走），并把容器归属从「整栋楼」改成「按区块」"
+  "next_focus": "区块门已接通（走廊尽头 548..596 = 往里走，≥596 = 离场）；下一刀：区块之间的过场/加载（现在换块 = 重进走廊）、容器归属按区块、以及把 route 上的 9 块都填上真内容"
 }

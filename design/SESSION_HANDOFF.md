@@ -145,6 +145,20 @@ const WALK_TOP := 128.0 / WALK_BOTTOM := 216.0 / WALK_LEFT := 14.0 / WALK_RIGHT 
   （`REGION_<id>.png` 拍 A/B 的家具差异，`REGION_<id>_deep.png` 拍 C 区的敌人落点差异）。
 - 45/45 门禁全绿。
 
+## 3.9 本轮（2026-12-08 第三刀）：区块门接通
+
+- 走廊尽头分成两段，**互不重叠**：
+  - `REGION_GATE_X = 548` → 596：站在这儿按交互 = 「往里走」，去 `route` 上的下一块；
+  - `EXIT_HINT_X = 596` 起：还是原来的离场（旅行图换楼）。
+  - 重叠过一次：站在 600 既满足「区块门」又满足「离场」，E 键被区块门抢走，`corridor-exit` / `scene-switch` 两条门禁当场变红。
+- `_advance_region()`：`RegionState.request(下一块)` + `_persist_run()`；只有在 `current_scene == self`（正片）时才
+  `change_scene_to_file(corridor.tscn)`，门禁里只验证请求（和 `main_menu._enter_game` 同一套规矩）。
+- `RegionState.visited`：按进入顺序记探索过的区块；`RegionState.reset()` 清空（门禁用）。
+- HUD：站在门口写「按 E 往里走 · 西副楼」（`InputHints` 新增 `region_go`，触屏版是「点「搜」往里走」）。
+- 新增门禁 `region-route`（pipeline 第 59 步）：next 跟 route 一致 / 只有到门口才亮 / 按 E 只发请求 /
+  最后一块没有下一块 / 两段不重叠 / 探索记录。出图 `design/previews/ROUTE_gate_hint.png`。
+- **16/46 → 46/46 全绿**（新增一条，其余按新规则同步）。
+
 ## 4. 下一步：把校园图接成可玩房间
 
 ### 4.1 区块 = 房间（**第一刀已落 2026-12-08**：敌人数量/落点/房间名/HUD 地名跟着区块走；容器与道具还是整栋楼一套，是下一刀）
