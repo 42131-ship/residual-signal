@@ -1,0 +1,29 @@
+class_name RegionState
+extends RefCounted
+## 「现在进的是校园图上的哪一块」——走廊按区块参数化的入口。
+##
+## 为什么不写进 RunState：区域是**这一次进入哪个房间**的运行时上下文，不是存档字段；
+## 塞进 run-state 会连带改 schema 与迁移门禁（save-atomic 断言 v0/v1→v2）。
+## 这里用进程内静态量：
+##   - 正常游玩：默认 `main_building`（主楼一层）；
+##   - 门禁/调试：进入走廊之前 `request("corner_building")`，走廊 `_ready` 里取走（consume）。
+## 等区块之间真能走通了，这里就是「门把你送到哪一段」的落点。
+
+const DEFAULT_REGION := "main_building"
+
+static var _requested := ""
+
+
+static func request(region_id: String) -> void:
+	_requested = region_id
+
+
+static func pending() -> String:
+	return _requested
+
+
+## 走廊调用：取走请求（取一次就清空，后续场景回到默认区）。
+static func consume() -> String:
+	var value := _requested
+	_requested = ""
+	return value if not value.is_empty() else DEFAULT_REGION

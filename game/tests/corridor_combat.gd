@@ -32,12 +32,22 @@ func _run() -> void:
 		return
 
 	var enemies: Array = _corridor._enemies
-	_check(enemies.size() == 2, "expected 2 enemies, got %d" % enemies.size())
-	if enemies.size() != 2:
+	# 数量不再是写死的 2：区块从校园图读 enemy_slots（主楼 4 只）。这里跟数据对账。
+	var expected := int(_corridor.region_enemy_count())
+	_check(enemies.size() == expected,
+		"expected %d enemies for region %s, got %d" % [expected, str(_corridor.region_id()), enemies.size()])
+	if enemies.size() < 2:
 		_finish()
 		return
 	var first: Enemy = enemies[0]
 	var second: Enemy = enemies[1]
+	# 区块现在会给 4 只（main_building）。这条门禁只测「打」，所以把多余的那几只挪到最深处，
+	# 免得 `_enemy_in_reach` 挑中它们、伤害记到别人身上（第一版就是这么红的）。
+	for index in range(2, enemies.size()):
+		var extra: Enemy = enemies[index]
+		extra.global_position = Vector2(600.0 + float(index) * 12.0, 160.0)
+		extra.leash = Rect2(432.0, 128.0, 208.0, 88.0)
+		extra.home = extra.global_position
 
 	# ① 敌人抓伤：站到身边等它出手，体力必须下降。
 	await _place(second.global_position.x - 24.0, second.global_position.y)

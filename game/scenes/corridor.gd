@@ -38,6 +38,8 @@ const TILE_INDEX := {
 ## 下方留出 136px 高的净空让玩家穿过去。三个区块：A 区 / B 区 / C 区。
 const ROOM_PARTITION_TILES: Array[int] = [12, 26]
 const ROOM_LABELS: Array[String] = ["A 区", "B 区", "C 区"]
+## 校园图：区块参数（敌人数量 / 房间名 / 剧情）从这里读——走廊不再只认三个写死的常量。
+const CAMPUS_PATH := "res://data/campus/school.json"
 ## 墙垛高度：门洞净空从 y=80 一直到地面，玩家 40px 身高（脚底 128..216）可以通过。
 const ROOM_LINTEL_Y := 80
 const ROOM_PARTITION_WIDTH := 32
@@ -237,6 +239,15 @@ var _intro_active := false
 var _lights_out := false
 ## 威胁是否已经「登场」（走到 THREAT_WAKE_X 之后才提示一次，不重复刷）。
 var _threat_woken := false
+## 当前区块（校园图上的 id）与其数据：敌人数量、房间名都从这里来。
+var _region_id: String = RegionState.DEFAULT_REGION
+var _region: Dictionary = {}
+var _campus: Dictionary = {}
+## 威胁方向提示：-1 左 / +1 右 / 0 无；强度 0..1。屏幕左右两条边走它。
+var _threat_side := 0
+var _threat_strength := 0.0
+var _threat_layer: CanvasLayer
+var _threat_bars: Array[ColorRect] = []
 ## 镇定值 0..1（HUD 里叫「镇定」）；晕眩效果由它驱动。
 var _san := 1.0
 var _dizzy_layer: CanvasLayer
@@ -266,13 +277,16 @@ func _ready() -> void:
 	# D7：先确定当前楼并换上该楼主题（tile 表 + 道具场景），再搭走廊。
 	_run = RunState.ensure()
 	_current_building = _run.building
+	# 校园图：先定「进的是哪一块」，敌人数量与房间名都跟着区块走（§4.1 第一刀）。
+	_load_region()
 	_apply_theme()
 	_build_corridor()
 	_build_actor()
 	_apply_depth_sort()
-	_spawn_enemies()
 	_load_inspections()
 	_load_loot()
+	# 感染体等容器数据就位再摆：摆位要避开容器点位（否则柜子边上站一只，搜刮立刻被打断）。
+	_spawn_enemies()
 	# 教学改成「不写字」：只在可搜索容器上方留一格极淡微光（见 design/MOBILE.md §教学）
 	_build_container_glows()
 	_inventory = InventoryService.new(INVENTORY_CAPACITY)
@@ -325,6 +339,7 @@ func _ready() -> void:
 	_build_flashlight()
 	_build_emergency_lamps()
 	_build_dizzy()
+	_build_threat_cue()
 	# D11：开局按所在区块初始化灯光，避免第一帧从 1.0 渐变造成闪一下。
 	_light_zone = ROOM_LIGHT_LEVELS[_current_room_index()] * _theme_ambient
 	# 手机：触摸层 + 生命周期；桌面返回 null，行为与之前完全一致（design/MOBILE.md）。
@@ -364,6 +379,144 @@ func _on_intro_finished() -> void:
 	_refresh_hud_stats()
 
 
+## 校园图：把「这次进的是哪一块」定下来，区块数据挂在 _region 上。
+## 默认主楼一层；门禁/以后的「门把你送到哪」用 RegionState.request() 指定。
+func _load_region() -> void:
+	_region_id = RegionState.consume()
+	_region = {}
+	_campus = {}
+	if not FileAccess.file_exists(CAMPUS_PATH):
+		push_error("CAMPUS_MAP_MISSING: " + CAMPUS_PATH)
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CAMPUS_PATH))
+	if not parsed is Dictionary:
+		push_error("CAMPUS_MAP_INVALID")
+		return
+	_campus = parsed as Dictionary
+	for row: Variant in _campus.get("regions", []):
+		if row is Dictionary and str((row as Dictionary).get("id", "")) == _region_id:
+			_region = row as Dictionary
+			break
+	if _region.is_empty():
+		push_error("CAMPUS_REGION_UNKNOWN: " + _region_id)
+
+
+## 这个区块该有几只感染体（校园图 enemy_slots）；没数据就退回常量。
+func region_enemy_count() -> int:
+	for row: Variant in _campus.get("enemy_slots", []):
+		if row is Dictionary and str((row as Dictionary).get("region", "")) == _region_id:
+			return maxi(0, int((row as Dictionary).get("count", 0)))
+	return ENEMY_SPAWNS.size()
+
+
+## 区块里的房间名（主楼：教室1/教室2/实验室…）；没数据退回「A 区 / B 区 / C 区」。
+func _room_label(index: int) -> String:
+	var interior: Variant = _region.get("interior", null)
+	if interior is Dictionary:
+		var rooms: Variant = (interior as Dictionary).get("rooms", null)
+		if rooms is Array and index < (rooms as Array).size():
+			return str((rooms as Array)[index])
+	return ROOM_LABELS[index] if index < ROOM_LABELS.size() else ""
+
+
+## 这个区块的容器在场景里的 x（用来把感染体避开容器点位）。
+## 容器道具在 $Props 下按 id 命名（和 containers.json 的 id 一致）。
+## 注意：**道具是按楼摆的，不按区块**——所以这里扫的是「这栋楼里所有容器道具」，
+## 只按区块过滤会把 canteen 的垃圾桶漏掉（它 physcially 就摆在主楼这条走廊里）。
+func _container_spots() -> Array[float]:
+	var out: Array[float] = []
+	var ids: Array[String] = []
+	if _loot != null:
+		ids = _loot.container_ids()
+	else:
+		for row: Variant in _campus.get("containers", []):
+			if row is Dictionary:
+				ids.append(str((row as Dictionary).get("id", "")))
+	for container_id: String in ids:
+		var prop := get_node_or_null(NodePath("Props/" + container_id)) as Node2D
+		if prop != null:
+			out.append(prop.global_position.x)
+	return out
+
+
+## 摆位避开容器：感染体站在柜子上会把「搜柜子」直接打断（门禁和真机都吃过这一下）。
+## 候选顺序**先往深处挪**（+64 → +128 → −64）：往浅处挪会把「开局十秒安全距离」吃掉。
+func _avoid_container_spot(spot: Vector2, span: Rect2) -> Vector2:
+	var spots := _container_spots()
+	for candidate: float in [spot.x, spot.x + 64.0, spot.x + 128.0, spot.x - 64.0]:
+		var x := clampf(candidate, span.position.x + 24.0, span.end.x - 24.0)
+		var clear := true
+		for container_x: float in spots:
+			if absf(x - container_x) < 48.0:
+				clear = false
+				break
+		if clear:
+			return Vector2(roundf(x), spot.y)
+	return spot
+
+
+## 第 index 只感染体放在哪：B/C 两段交替，**都从各段的深处起算**。
+## 深处起算的原因：出生点在 x=32，追击范围 240——B 段一开头就摆一只等于「一走就被盯上」，
+## 上一轮好不容易留出来的十秒适应期就没了。B 段只占后半（0.45..1.0），C 段可以整段用。
+func _enemy_slot(index: int) -> Vector2:
+	var total := maxi(1, region_enemy_count())
+	var room_index := 1 + (index % 2)
+	var span := _room_span(room_index)
+	var per_room := maxi(1, int(ceil(float(total) / 2.0)))
+	var offset := float(int(index / 2)) / float(per_room)
+	var low := 0.45 if room_index == 1 else 0.0
+	var t := lerpf(low, 1.0, clampf(offset, 0.0, 1.0))
+	var x := lerpf(span.position.x + 28.0, span.end.x - 28.0, t)
+	var y := 156.0 + 8.0 * float(index % 2)
+	return Vector2(roundf(x), y)
+
+
+## 威胁方向提示：屏幕左右两条窄边，指向最近的活体感染体；越近越亮。
+## 放在 layer 27（HUD 之上，只在有威胁时出现；没有威胁时收干净）。
+func _build_threat_cue() -> void:
+	_threat_layer = CanvasLayer.new()
+	_threat_layer.name = "ThreatCue"
+	_threat_layer.layer = 27
+	add_child(_threat_layer)
+	var canvas := ScreenLayout.canvas_of(self)
+	for side in range(2):
+		var bar := ColorRect.new()
+		bar.name = "Left" if side == 0 else "Right"
+		bar.color = Color(0.62, 0.16, 0.14, 0.0)
+		bar.position = Vector2(0 if side == 0 else float(canvas.x) - 18.0, 0)
+		bar.size = Vector2(18, float(canvas.y))
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_threat_layer.add_child(bar)
+		_threat_bars.append(bar)
+
+
+func _update_threat_cue() -> void:
+	for index in _threat_bars.size():
+		var active := (_threat_side < 0 and index == 0) or (_threat_side > 0 and index == 1)
+		var alpha := 0.0
+		if active:
+			alpha = 0.10 + 0.30 * _threat_strength
+		elif _threat_side != 0:
+			alpha = 0.04 * _threat_strength
+		else:
+			# 威胁退场：两侧留一点余辉，再慢慢灭
+			alpha = 0.16 * _threat_strength
+		(_threat_bars[index] as ColorRect).color = Color(0.62, 0.16, 0.14, alpha)
+
+
+## 门禁口：当前威胁方向与强度。
+func threat_side() -> int:
+	return _threat_side
+
+
+func threat_strength() -> float:
+	return _threat_strength
+
+
+func region_id() -> String:
+	return _region_id
+
+
 ## 灯全灭：关手电 + 环境亮度压到 LIGHTS_OUT_SCALE（不是纯黑，走廊轮廓还得看得见）。
 func set_lights_out(value: bool) -> void:
 	_lights_out = value
@@ -400,16 +553,29 @@ func _update_san(delta: float) -> void:
 		return
 	var before := _san
 	var threats := 0
+	# 顺手算出「最近的活体在哪一侧、有多近」——这是威胁方向提示的输入（和镇定同一套判定）。
+	var nearest := INF
+	var nearest_x := 0.0
 	for enemy: Enemy in _enemies:
 		if enemy == null or not is_instance_valid(enemy) or enemy.dead:
 			continue
-		if enemy.global_position.distance_to(_player.global_position) <= SAN_ENEMY_RANGE:
+		var distance := enemy.global_position.distance_to(_player.global_position)
+		if distance < nearest:
+			nearest = distance
+			nearest_x = enemy.global_position.x
+		if distance <= SAN_ENEMY_RANGE:
 			threats += 1
 	if threats > 0:
 		_san -= SAN_DRAIN_PER_ENEMY * float(threats) * delta
+		_threat_side = -1 if nearest_x < _player.global_position.x else 1
+		_threat_strength = clampf(1.0 - nearest / SAN_ENEMY_RANGE, 0.0, 1.0)
+	else:
+		_threat_side = 0
+		_threat_strength = maxf(0.0, _threat_strength - delta * 1.4)
 	if _health < SAN_LOW_HEALTH:
 		_san -= SAN_DRAIN_LOW_HEALTH * delta
 	_san = clampf(_san, 0.0, SAN_MAX)
+	_update_threat_cue()
 	if not is_equal_approx(before, _san):
 		_refresh_dizzy()
 		# HUD 上的「镇定」跟着走，但别每帧重建节点：按 2% 的台阶刷新。
@@ -610,7 +776,7 @@ func _build_room_partitions() -> void:
 		ROOM_PARTITION_TILES[1] + 2,
 	]
 	for index: int in mini(ROOM_LABELS.size(), label_tiles.size()):
-		PixelFont.draw(_world, ROOM_LABELS[index], Vector2(label_tiles[index] * TILE_SIZE, 44), Color("#354b60"))
+		PixelFont.draw(_world, _room_label(index), Vector2(label_tiles[index] * TILE_SIZE, 44), Color("#354b60"))
 
 
 func _build_door(tile_x: int, index: int) -> void:
@@ -1042,15 +1208,20 @@ func _inspectable_prop_count() -> int:
 	return count
 
 
-## HUD 单行：DAY · 地点 · 体力 · 手持 · 伤口（无伤不占位）。整块只有这一行，高度 ≤ 屏高 8%。
+## HUD 单行：DAY · 地点·区块 · 体力 · 手持 · 伤口（无伤不占位）。整块只有这一行，高度 ≤ 屏高 8%。
 func _hud_line() -> String:
 	var building := ""
 	if _travel != null and _travel.has_building(_current_building):
 		building = _travel.label_of(_current_building)
+	# 区块名跟着校园图走（学校 · 主楼 / 角楼…）：玩家得知道自己现在在哪一栋里。
+	var region_label := str(_region.get("label", ""))
+	if not region_label.is_empty():
+		building = region_label if building.is_empty() else "%s · %s" % [building, region_label]
 	var text := "DAY %d · %s · 体力 %d" % [int(_run.day) + 1, building, int(round(_health * 100.0))]
-	# 镇定只在掉下来之后才占位：满值时不写，免得 HUD 常驻一堆数字。
-	if _san < 0.999:
-		text += " · 镇定 %d" % int(round(_san * 100.0))
+	# 镇定只在「真的掉下来了」才占位：满值（哪怕四舍五入是 100）都不写，免得 HUD 常驻。
+	var san_shown := int(round(_san * 100.0))
+	if san_shown < 100:
+		text += " · 镇定 %d" % san_shown
 	text += " · " + _weapon_label()
 	var status_text := _status.summary() if _status != null else ""
 	if not status_text.is_empty():
@@ -1949,16 +2120,30 @@ func _toast_combat(text: String) -> void:
 	_refresh_hud_stats()
 
 
+## 感染体按**区块**生成：数量来自校园图的 enemy_slots，位置按 B/C 两段均匀铺开。
+## 没有区块数据时才退回 ENEMY_SPAWNS 常量（老存档 / 别的楼也能跑）。
 func _spawn_enemies() -> void:
-	for index: int in ENEMY_SPAWNS.size():
+	var count := region_enemy_count()
+	var slots: Array[Vector2] = []
+	if count <= 0 or _region.is_empty():
+		count = ENEMY_SPAWNS.size()
+		slots = ENEMY_SPAWNS.duplicate()
+	else:
+		var walk_span := Rect2(WALK_LEFT, WALK_TOP, WALK_RIGHT - WALK_LEFT, WALK_BOTTOM - WALK_TOP)
+		for index in count:
+			var slot := _enemy_slot(index)
+			slot = _avoid_container_spot(slot, walk_span)
+			slots.append(slot)
+	for index in slots.size():
+		var spawn := slots[index]
 		var enemy := Enemy.new()
 		enemy.name = "Enemy_%d" % index
-		enemy.position = ENEMY_SPAWNS[index]
+		enemy.position = spawn
 		enemy.player = _player
 		# 每个感染体只守自己那段走廊：B 区的那只永远进不了 A 区，
 		# 搜柜子（A 区）时不会再被两只一起围（真机 10 秒围死就是这么来的）。
-		enemy.leash = _room_span(_room_index_of_x(ENEMY_SPAWNS[index].x))
-		enemy.home = ENEMY_SPAWNS[index]
+		enemy.leash = _room_span(_room_index_of_x(spawn.x))
+		enemy.home = spawn
 		enemy.attacked.connect(_on_enemy_attacked)
 		enemy.died.connect(_on_enemy_died)
 		add_child(enemy)

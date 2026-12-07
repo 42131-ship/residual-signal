@@ -391,6 +391,13 @@
       "gate": "hard",
       "status": "ready",
       "note": "镇定（san）：同屏脚步与低体力磨镇定 → 阈值下屏幕晕眩 → 只能靠香烟补回来（无被动回复）。断言初始满值 / 脚步掉 / 无威胁不涨不跌 / 低体力掉 / 晕眩强度与归零 / 香烟补体力+镇定并消耗 / HUD 显示。要真渲染，出图 design/previews/SAN_dizzy.png。"
+    },
+    {
+      "name": "region",
+      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/region.gd -- REGION",
+      "gate": "hard",
+      "status": "ready",
+      "note": "区块 = 房间（§4.1 第一刀）：走廊的敌人数量/落点/房间名/HUD 地名跟着 data/campus/school.json 的区块走。断言主楼 4 只 vs 角楼 3 只、落点不同、房间名不同、HUD 写区块名、两张截图有像素差。要真渲染，出图 design/previews/REGION_{main_building,corner_building}.png。"
     }
   ],
   "forbidden": [

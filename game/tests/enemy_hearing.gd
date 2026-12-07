@@ -34,10 +34,11 @@ func _run() -> void:
 	var far: Enemy = enemies[1]
 
 	# 布置：玩家在左端；near 在听程内、追击范围外；far 在听程外。
-	# 注意 near 必须站在**它自己的区块**里（C 区 leash 从 432 起）——它被拴绳夹着，
-	# 摆到 390 会让它每帧被推回 432，看起来像「朝声音走却往右」。
-	var leash: Rect2 = near.leash
-	var near_x := leash.position.x + 38.0 if leash.size.x > 0.0 else 390.0
+	# 这条门禁只测「听」——所以把两只的拴绳清空（空 Rect2 = 不限），让摆位完全由测试决定；
+	# 拴绳自己的行为由 corridor-combat ⑤ 负责（那里证明它追不出去）。
+	near.leash = Rect2()
+	far.leash = Rect2()
+	var near_x := 390.0
 	actor.global_position = Vector2(near_x - 300.0, 128)
 	actor.velocity = Vector2.ZERO
 	near.global_position = Vector2(near_x, 160)

@@ -44,10 +44,13 @@ func _run() -> void:
 			"each room must own one container, got %s" % str(rooms.keys()))
 		_check(tiers.size() == 3, "container tiers must differ per room, got %s" % str(tiers.keys()))
 
-	# ② 敌人按区：两只都守在 C 区深处（离出生点 ~440px）。
-	# 2026-11-29 起设计改了：开局不许有敌人在走廊中段，要留 ~10 秒路程给玩家熟悉键位，
-	# 威胁由「远处拖拽声」的旁白提示先登场（见 corridor.THREAT_WAKE_X）。
+	# ② 敌人按区 + 开局不逼人。
+	# 2026-12-08 起数量与落点由校园图的区块给（主楼 4 只，B 段只占后半、C 段全段），
+	# 所以这里断言的是**规则**而不是「固定两只」：
+	#   ① A 区不许有敌人；② 最近的一只离出生点足够远（追击范围 240 + 一个身位，约 10 秒路程）。
 	var zones := {}
+	var nearest := INF
+	var spawn_x := 2.0 * 16.0
 	for enemy: Enemy in _corridor._enemies:
 		if enemy == null or not is_instance_valid(enemy):
 			continue
@@ -58,9 +61,10 @@ func _run() -> void:
 		elif tile_x >= 26.0:
 			zone = 2
 		zones[zone] = true
-	_check(not zones.has(0), "no enemy should start in room A")
-	_check(not zones.has(1), "no enemy may start in room B either: the opening needs ~10s of safe walking")
-	_check(zones.has(2), "both enemies should guard the deepest room, got %s" % str(zones.keys()))
+		nearest = minf(nearest, absf(enemy.global_position.x - spawn_x))
+	_check(not zones.has(0), "no enemy may start in room A")
+	_check(nearest >= 280.0,
+		"the closest enemy must stay out of chase range from the spawn (%.1f < 280)" % nearest)
 	# 灯光是静态流程门禁，不需要敌人真的追打（D9 倒下会锁移动）。
 	_corridor.disarm_enemies()
 

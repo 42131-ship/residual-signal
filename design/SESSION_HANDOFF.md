@@ -111,9 +111,28 @@ const WALK_TOP := 128.0 / WALK_BOTTOM := 216.0 / WALK_LEFT := 14.0 / WALK_RIGHT 
 - 门禁 `san`（pipeline 第 57 步）：脚步掉 / 无威胁不涨不跌 / 低体力掉 / 晕眩强度与归零 /
   香烟补体力+镇定并消耗 / HUD 显示；出图 `design/previews/SAN_dizzy.png`。
 
+## 3.7 本轮（2026-12-08）：区块参数化第一刀 + 威胁方向线索
+
+- `game/runtime/region_state.gd`：进程内静态量记住「这次进的是哪一块」，走廊 `_ready` 里 `consume()`；
+  默认主楼；门禁/以后的「门把你送到哪」用 `RegionState.request()`。
+- `corridor.gd`：
+  - `_load_region()` 读 `data/campus/school.json`，`_region` 挂在走廊上；
+  - `_spawn_enemies()` 数量来自 `enemy_slots`（主楼 4 / 角楼 3），落点 `_enemy_slot()` 在 B/C 两段交替、
+    B 段只占后半（0.45..1.0）——**开局十秒安全距离不许被新摆位吃掉**；
+  - `_avoid_container_spot()`：感染体不许站在柜子上（真机与门禁都吃过「搜刮被打断」），
+    候选顺序先往深处挪；为此 `_spawn_enemies()` 挪到 `_load_loot()` 之后（要读容器 id）；
+  - `_room_label()` 用区块的 `interior.rooms`（教室1/教室2/实验室…），HUD 改成「学校 · 主楼」；
+  - **威胁方向线索**：`_update_san()` 顺手算最近活体在哪一侧，屏幕左右两条窄边亮起来（layer 27），
+    越近越亮——上一轮 `san` 只给了「晕」，这一轮给了「往哪看」。
+- 门禁 `region`（pipeline 第 58 步）：主楼 4 只 vs 角楼 3 只、落点不同、房间名不同、HUD 写区块名、
+  两张截图有像素差；出图 `design/previews/REGION_{main_building,corner_building}.png`。
+- 同步改了三张被新摆位顶红的门禁（都是**规则**而不是固定数字）：
+  `room-light` 改成「最近的一只离出生点 ≥280」、`corridor-combat` 改成「数量跟区块对账 + 多余的挪走」、
+  `enemy-hearing` 清空这两只的拴绳（它只测听）。
+
 ## 4. 下一步：把校园图接成可玩房间
 
-### 4.1 区块 = 房间（下一步，这是「布置和丧尸不再一样」的真正落点）
+### 4.1 区块 = 房间（**第一刀已落 2026-12-08**：敌人数量/落点/房间名/HUD 地名跟着区块走；容器与道具还是整栋楼一套，是下一刀）
 - `corridor.gd` 加 `_current_region`：房间的参数（props / 敌人 / 容器 / 灯光档）全从
   `data/campus/school.json` 的区块读，删掉 `ENEMY_SPAWNS`、`ROOM_PARTITION_TILES` 这类硬编码；
 - 进出靠区块的 `entrance` 点；`interior.rooms` 决定这间房挂哪些道具；
