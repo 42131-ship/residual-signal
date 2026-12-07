@@ -79,7 +79,20 @@
         ],
         "stair": "east"
       },
-      "map_label": "主楼"
+      "map_label": "主楼",
+      "props": [
+        "locker_bank",
+        "first_aid_cabinet",
+        "trash_bin",
+        "door_broken",
+        "desk_flipped",
+        "window_night",
+        "light_dead",
+        "wall_clock_stopped",
+        "fire_extinguisher",
+        "classroom_plaque",
+        "notice_board_torn"
+      ]
     },
     {
       "id": "west_wing",
@@ -106,7 +119,16 @@
           "教务"
         ],
         "stair": "none"
-      }
+      },
+      "props": [
+        "locker_bank",
+        "first_aid_cabinet",
+        "trash_bin",
+        "door_broken",
+        "light_dead",
+        "mop_bucket",
+        "wall_clock_stopped"
+      ]
     },
     {
       "id": "grandstand",
@@ -132,7 +154,15 @@
           "看台"
         ],
         "stair": "none"
-      }
+      },
+      "props": [
+        "locker_bank",
+        "first_aid_cabinet",
+        "trash_bin",
+        "light_dead",
+        "fire_extinguisher",
+        "chair_toppled"
+      ]
     },
     {
       "id": "track_field",
@@ -227,7 +257,17 @@
         ],
         "stair": "middle"
       },
-      "map_label": "宿舍"
+      "map_label": "宿舍",
+      "props": [
+        "locker_bank",
+        "first_aid_cabinet",
+        "trash_bin",
+        "door_broken",
+        "drinking_fountain",
+        "mop_bucket",
+        "window_night",
+        "light_dead"
+      ]
     },
     {
       "id": "canteen",
@@ -255,7 +295,16 @@
         ],
         "stair": "west"
       },
-      "map_label": "食堂"
+      "map_label": "食堂",
+      "props": [
+        "locker_bank",
+        "first_aid_cabinet",
+        "trash_bin",
+        "mop_bucket",
+        "chair_toppled",
+        "light_dead",
+        "fire_extinguisher"
+      ]
     },
     {
       "id": "corner_building",
@@ -304,7 +353,19 @@
         ],
         "stair": "corner"
       },
-      "map_label": "角楼"
+      "map_label": "角楼",
+      "props": [
+        "locker_bank",
+        "first_aid_cabinet",
+        "trash_bin",
+        "door_broken",
+        "drinking_fountain",
+        "intercom_broken",
+        "chair_toppled",
+        "notice_board_torn",
+        "light_dead",
+        "fire_extinguisher"
+      ]
     },
     {
       "id": "gate",
@@ -330,7 +391,16 @@
         ],
         "stair": "none"
       },
-      "map_label": "校门"
+      "map_label": "校门",
+      "props": [
+        "locker_bank",
+        "first_aid_cabinet",
+        "trash_bin",
+        "door_broken",
+        "intercom_broken",
+        "light_dead",
+        "wall_clock_stopped"
+      ]
     },
     {
       "id": "parking",

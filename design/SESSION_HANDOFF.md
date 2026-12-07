@@ -130,6 +130,21 @@ const WALK_TOP := 128.0 / WALK_BOTTOM := 216.0 / WALK_LEFT := 14.0 / WALK_RIGHT 
   `room-light` 改成「最近的一只离出生点 ≥280」、`corridor-combat` 改成「数量跟区块对账 + 多余的挪走」、
   `enemy-hearing` 清空这两只的拴绳（它只测听）。
 
+## 3.8 本轮（2026-12-08 第二刀）：家具也按区块走
+
+- `data/campus/school.json` 每个有 interior 的区块多了一份 `props` 清单
+  （主楼 11 件：课桌/班级牌/告示板/挂钟/断灯…；角楼 10 件：饮水机/广播/倒地椅子/告示板…；
+  三个容器每块都留，免得搜刮流程在别的区块断掉）。
+- `corridor._apply_region_props()`：道具场景仍是「整栋楼一套」，进场景后把不属于这一段的
+  `visible = false`；`_load_inspections()` 跳过隐藏道具（不进检查表 = 搜不到、点不到），
+  `_inspectable_prop_count()` 只数可见的，`_container_spots()` 只躲可见容器。
+- **两条道具资产门禁开了后门**：`corridor-inspect` / `corridor-preview` 测的是整栋楼的 15 件道具本身，
+  不测区块过滤——它们在 `_run()` 里置 `RegionState.props_unfiltered = true`。
+  这个开关只给门禁用，正常游玩永远 false（区块过滤才是玩法）。
+- `region` 门禁加了两条：**可见道具集合必须不同**、两张图各有两张截图
+  （`REGION_<id>.png` 拍 A/B 的家具差异，`REGION_<id>_deep.png` 拍 C 区的敌人落点差异）。
+- 45/45 门禁全绿。
+
 ## 4. 下一步：把校园图接成可玩房间
 
 ### 4.1 区块 = 房间（**第一刀已落 2026-12-08**：敌人数量/落点/房间名/HUD 地名跟着区块走；容器与道具还是整栋楼一套，是下一刀）

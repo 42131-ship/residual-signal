@@ -46,6 +46,13 @@ func _run() -> void:
 	_check(str(main_profile["labels"]) != str(corner_profile["labels"]),
 		"room labels must differ per region: %s vs %s" % [str(main_profile["labels"]), str(corner_profile["labels"])])
 
+	# ③.5 家具也必须不一样：两区块可见道具集合不能相等（这是「换皮」的机器口径）
+	_check(str(main_profile["props"]) != str(corner_profile["props"]),
+		"visible props must differ per region: %s vs %s"
+		% [str(main_profile["props"]), str(corner_profile["props"])])
+	_check((main_profile["props"] as Array).size() > 0 and (corner_profile["props"] as Array).size() > 0,
+		"both regions must keep some props")
+
 	# ④ 截图必须真的不一样（换皮检查的机器口径）
 	var diff := _pixel_diff("res://design/previews/REGION_main_building.png",
 		"res://design/previews/REGION_corner_building.png")
@@ -82,31 +89,59 @@ func _probe(region_id: String, shot: String) -> Dictionary:
 	var labels: Array[String] = []
 	for index in range(3):
 		labels.append(str(corridor._room_label(index)))
+	# 可见道具清单：被区块藏掉的不算（家具差异靠它证明，不靠镜头取景）
+	var visible_props: Array[String] = []
+	var props_root := corridor.get_node_or_null("Props")
+	if props_root != null:
+		for child: Node in props_root.get_children():
+			var sprite := child as Sprite2D
+			if sprite != null and sprite.visible:
+				visible_props.append(str(sprite.name))
+	visible_props.sort()
 	var hud := str(corridor._hud_line())
 	var region_label := str((corridor._region as Dictionary).get("label", ""))
 	_check(hud.contains(region_label),
 		"%s: HUD must name the region (%s), got %s" % [region_id, region_label, hud])
 
-	# 截图（关掉手电、把灯当"亮着"拍；把镜头推到 C 区，让落点差异真的进画面）
+	# 截图一：把镜头放到 A/B 交界（家具差异在这儿最明显：课桌/班级牌 vs 饮水机/广播）
 	corridor.set_lights_out(false)
 	corridor._threat_woken = true
 	corridor.disarm_enemies()
-	corridor._player.global_position = Vector2(430.0, 168.0)
-	corridor._player.velocity = Vector2.ZERO
+	var player: Player = corridor._player
+	player.global_position = Vector2(150.0, 168.0)
+	player.velocity = Vector2.ZERO
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var rendered := root.get_texture().get_image()
-	if rendered != null and not rendered.is_empty():
-		var path := "res://design/previews/%s.png" % shot
-		if rendered.save_png(ProjectSettings.globalize_path(path)) == OK:
-			print("REGION_SHOT %s" % path)
-		else:
-			_check(false, "could not save " + path)
+	_save_shot(shot)
+
+	# 截图二：推到 C 区（感染体落点差异）
+	player.global_position = Vector2(430.0, 168.0)
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	_save_shot(shot + "_deep")
 
 	corridor.queue_free()
 	await process_frame
-	return {"enemies": enemies.size(), "points": points, "labels": labels}
+	return {
+		"enemies": enemies.size(),
+		"points": points,
+		"labels": labels,
+		"props": visible_props,
+	}
+
+
+func _save_shot(label: String) -> void:
+	var rendered := root.get_texture().get_image()
+	if rendered == null or rendered.is_empty():
+		_check(false, "capture failed: " + label)
+		return
+	var path := "res://design/previews/%s.png" % label
+	if rendered.save_png(ProjectSettings.globalize_path(path)) == OK:
+		print("REGION_SHOT %s" % path)
+	else:
+		_check(false, "could not save " + path)
 
 
 func _slot_count(region_id: String) -> int:

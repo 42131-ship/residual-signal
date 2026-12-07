@@ -92,5 +92,5 @@
   "rules_ci_green": true,
   "rules_ci_note": "2026-11-26 首跑即绿（.github/workflows/rules.yml：validate 47 条 + selftest 25 夹具 + gd_sanity 结构）；badge = passing",
   "interruption_test_pass": true,
-  "next_focus": "区块参数化第一刀已落（敌人数量/落点/房间名/HUD 地名从校园图区块读）；下一刀：容器与道具也按区块过滤（现在道具还是整栋楼一套），再把区块之间的门接起来"
+  "next_focus": "区块参数化两刀已落（敌人/房间名/HUD/家具都跟校园图走）；下一刀：区块之间的门接通（校园图真正能走），并把容器归属从「整栋楼」改成「按区块」"
 }

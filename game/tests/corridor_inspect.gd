@@ -28,6 +28,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# 这条门禁测的是整栋楼的 15 件道具本身，不测区块过滤（见 RegionState）。
+	RegionState.props_unfiltered = true
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("CORRIDOR-"):
 			_prefix = argument

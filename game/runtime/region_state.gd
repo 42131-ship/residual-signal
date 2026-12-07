@@ -12,6 +12,10 @@ extends RefCounted
 const DEFAULT_REGION := "main_building"
 
 static var _requested := ""
+## 门禁开关：道具场景那两条门禁（corridor-inspect / corridor-preview）测的是**整栋楼的
+## 15 件道具**本身，不测区块过滤。它们把这里置 true，走廊就不按区块藏道具。
+## 正常游玩永远是 false——区块过滤才是玩法。
+static var props_unfiltered := false
 
 
 static func request(region_id: String) -> void:

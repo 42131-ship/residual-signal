@@ -281,6 +281,8 @@ func _ready() -> void:
 	_load_region()
 	_apply_theme()
 	_build_corridor()
+	# 家具也按区块走：先把不属于这一段的道具藏掉，再读检查表（否则藏了的还会被搜到）。
+	_apply_region_props()
 	_build_actor()
 	_apply_depth_sort()
 	_load_inspections()
@@ -401,6 +403,33 @@ func _load_region() -> void:
 		push_error("CAMPUS_REGION_UNKNOWN: " + _region_id)
 
 
+## 家具按区块走：道具场景是「整栋楼一套」，这里按区块的 props 清单把不属于这一段的藏掉。
+## 必须在 _load_inspections() 之前调用——检查/搜刮都靠 _inspection_order，藏了还要从表里剔掉。
+func _apply_region_props() -> void:
+	# 门禁可以要求「不按区块藏」（道具场景那两条测的是整栋楼的资产本身）。
+	if RegionState.props_unfiltered:
+		return
+	var props := get_node_or_null("Props")
+	if props == null or _region.is_empty():
+		return
+	var allowed: Array[String] = []
+	for row: Variant in _region.get("props", []):
+		allowed.append(str(row))
+	if allowed.is_empty():
+		return
+	for child: Node in props.get_children():
+		var prop := child as Node2D
+		if prop == null:
+			continue
+		prop.visible = allowed.has(str(prop.name))
+
+
+## 道具是否属于当前区块（被藏掉的道具不算「在这儿」）。
+func _prop_active(prop_id: String) -> bool:
+	var prop := get_node_or_null(NodePath("Props/" + prop_id)) as Node2D
+	return prop != null and prop.visible
+
+
 ## 这个区块该有几只感染体（校园图 enemy_slots）；没数据就退回常量。
 func region_enemy_count() -> int:
 	for row: Variant in _campus.get("enemy_slots", []):
@@ -434,7 +463,8 @@ func _container_spots() -> Array[float]:
 				ids.append(str((row as Dictionary).get("id", "")))
 	for container_id: String in ids:
 		var prop := get_node_or_null(NodePath("Props/" + container_id)) as Node2D
-		if prop != null:
+		# 只躲「这一块真的摆了」的容器：被区块藏掉的不占地方。
+		if prop != null and prop.visible:
 			out.append(prop.global_position.x)
 	return out
 
@@ -1185,6 +1215,9 @@ func _load_inspections() -> void:
 		if prop == null:
 			push_error("INSPECTION_PROP_MISSING: " + id)
 			return
+		# 被区块藏掉的道具不算「在这儿」：不进检查表，也就搜不到、点不到。
+		if not prop.visible:
+			continue
 		seen[id] = true
 		_inspection_records[id] = record.duplicate(true)
 		_inspection_order.append(id)
@@ -1197,12 +1230,12 @@ func _load_inspections() -> void:
 
 
 ## D7：主题道具场景里会额外挂 4 件「标志物」（metadata/decor = true），
-## 它们不参与检查交互，所以计数时排除。
+## 它们不参与检查交互，所以计数时排除。被区块藏掉的（visible=false）同样不算。
 func _inspectable_prop_count() -> int:
 	var count := 0
 	for child: Node in $Props.get_children():
 		var sprite := child as Sprite2D
-		if sprite == null or sprite.has_meta("decor"):
+		if sprite == null or sprite.has_meta("decor") or not sprite.visible:
 			continue
 		count += 1
 	return count
