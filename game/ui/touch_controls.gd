@@ -17,6 +17,8 @@ class_name TouchControls
 ## 而这个游戏要「左手走 + 右手打」同时成立。
 
 signal emitted(id: String)
+## 面板开着时，玩家点了面板以外的地方：面板该关掉（真机反馈「模态面板不知道怎么出去」）。
+signal panel_dismissed
 
 const DESIGN := Vector2i(384, 216)
 
@@ -53,6 +55,9 @@ var _canvas := Vector2i(DESIGN)
 var _inset := Vector4(0, 0, 0, 0)     # 安全区（左/上/右/下）
 var _dimmed := false
 var _menu_open := false
+## 检查/搜刮面板开着：任何一次触屏都算「关掉它」，不去派发按钮也不摇杆。
+## （触摸事件被这一层先吃掉，走廊的 _unhandled_input 收不到，所以「点任意处关闭」必须在这层兑现。）
+var _panel_open := false
 var _menu_index := 0
 var _menu_layer: Node2D
 var _search_available := false
@@ -487,6 +492,10 @@ func _input(event: InputEvent) -> void:
 				if not hit.is_empty():
 					_on_menu_choice(hit)
 				return
+			# 面板开着：第一下触屏就是「关掉」，不派发按钮、不起摇杆。
+			if _panel_open:
+				panel_dismissed.emit()
+				return
 			# 按下即响应：先按矩形命中直接派发，不等 TouchScreenButton 的拾取（真机反馈「点多次才灵」）。
 			var target := _button_at(touch.position)
 			if not target.is_empty():
@@ -708,6 +717,15 @@ func set_dimmed(value: bool) -> void:
 		_buttons_root.modulate.a = 0.35 if value else 1.0
 	if _stick != null:
 		_stick.modulate.a = 0.35 if value else 1.0
+
+
+## 面板开/关：开着时下一次触屏只用来关面板（见 _input）。
+func set_panel_open(value: bool) -> void:
+	_panel_open = value
+
+
+func is_panel_open() -> bool:
+	return _panel_open
 
 
 func is_dimmed() -> bool:

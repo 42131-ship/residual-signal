@@ -236,13 +236,16 @@ func _capture_open_panel() -> void:
 	var path := "res://design/previews/%s_panel.png" % _prefix
 	image.save_png(ProjectSettings.globalize_path(path))
 
-	var title_ink := _ink_pixels(image, Rect2i(16, 156, 200, 14))
-	var body_ink := _ink_pixels(image, Rect2i(16, 172, 220, 30))
-	var esc_ink := _ink_pixels(image, Rect2i(322, 156, 46, 14))
+	# 面板 2026-12-08 上移 18px、长高 14px（第三行留给「点任意处关闭」），取样框跟着走。
+	var title_ink := _ink_pixels(image, Rect2i(16, 138, 200, 14))
+	var body_ink := _ink_pixels(image, Rect2i(16, 154, 220, 30))
+	var esc_ink := _ink_pixels(image, Rect2i(322, 138, 46, 14))
+	var close_ink := _ink_pixels(image, Rect2i(16, 182, 200, 14))
 	_check(title_ink > 80, "Chinese title barely rendered: %d ink px" % title_ink)
 	_check(body_ink > 160, "two Chinese body lines barely rendered: %d ink px" % body_ink)
 	_check(esc_ink > 20, "ESC hint missing: %d ink px" % esc_ink)
-	print("PANEL_INK title=%d body=%d esc=%d shot=%s" % [title_ink, body_ink, esc_ink, path])
+	_check(close_ink > 60, "the panel must show how to close it: %d ink px" % close_ink)
+	print("PANEL_INK title=%d body=%d esc=%d close=%d shot=%s" % [title_ink, body_ink, esc_ink, close_ink, path])
 
 	# 面板不能盖到最底部（信封图标 y=195..200 那一带留给 HUD 原有元素）。
 	_check(_ink_pixels(image, Rect2i(16, 210, 340, 5)) < 40, "panel bleeds past the bottom edge")

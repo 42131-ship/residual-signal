@@ -30,6 +30,9 @@ var player: Node2D
 var leash := Rect2()
 ## 脱战时间：> 0 时完全忽略玩家（倒下后给玩家爬起来的机会，不然醒来就被原地再打死）。
 var grace := 0.0
+## 只警告不咬人：B 段那只跟过来但不落爪，专给「刚进走廊的人」看清威胁长什么样。
+## 玩家走进 C 段之后由走廊统一关掉（见 corridor._wake_lethal）。
+var warn_only := false
 ## 出生点：倒下结算时送回这里。
 var home := Vector2.ZERO
 var _cooldown := 0.0
@@ -92,7 +95,7 @@ func _physics_process(delta: float) -> void:
 		if _sprite != null:
 			_sprite.flip_h = to_player.x < 0.0
 		_chasing = true
-	elif _cooldown <= 0.0:
+	elif _cooldown <= 0.0 and not warn_only:
 		_cooldown = ATTACK_COOLDOWN
 		attacked.emit(damage)
 	z_index = int(global_position.y)

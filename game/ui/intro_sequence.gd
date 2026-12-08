@@ -163,9 +163,15 @@ func _build_layers() -> void:
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(bar)
 		_bars.append(bar)
-	# 跳过提示：小字贴在信箱条右端，不抢旁白的位。
-	PixelFont.draw(self, "任意键跳过", Vector2(_canvas.x - 62.0, _canvas.y - BAR_H - 14.0),
-		Color(0.62, 0.68, 0.73, 0.75))
+	# 跳过提示：真机反馈「35 秒太长、提示在右下角小字看不见」。
+	# 位置改成**右上角**：底部是字幕底板（半透明黑条），放那儿会被盖住（真机 B 帧就是这么没的）。
+	var skip_root := Node2D.new()
+	skip_root.name = "SkipHint"
+	add_child(skip_root)
+	var skip_text := "点任意处跳过"
+	var skip_w := float(PixelFont.width_of(skip_text))
+	var skip_pos := Vector2(_origin.x + 384.0 - skip_w - 6.0, BAR_H + 6.0)
+	PixelFont.draw(skip_root, skip_text, skip_pos, Color(0.86, 0.88, 0.9, 0.92))
 
 
 func _enter_beat(index: int) -> void:

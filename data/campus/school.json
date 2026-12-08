@@ -717,7 +717,7 @@
       {
         "id": "bell",
         "label": "上课铃",
-        "seconds": 4.0,
+        "seconds": 3.0,
         "camera": "black",
         "lines": [
           "上课铃响了。第三遍。",
@@ -727,7 +727,7 @@
       {
         "id": "overview",
         "label": "鸟瞰",
-        "seconds": 6.0,
+        "seconds": 4.5,
         "camera": "map_fit",
         "lines": [
           "整座学校在灰光里摊开。",
@@ -747,7 +747,7 @@
       {
         "id": "alarm",
         "label": "铃声戛然而止",
-        "seconds": 4.5,
+        "seconds": 3.5,
         "camera": "stage",
         "lines": [
           "铃声戛然而止。",
@@ -757,7 +757,7 @@
       {
         "id": "leave",
         "label": "两个人先走",
-        "seconds": 4.0,
+        "seconds": 3.2,
         "camera": "stage",
         "lines": [
           "两个人把烟头往地上一弹，骂骂咧咧地走了。",

@@ -10,7 +10,7 @@
     "vertical_slice": {
       "status": "done",
       "pct": 100,
-      "evidence": "学校走廊可玩闭环；47 条 Godot 门禁全绿（2026-12-08）"
+      "evidence": "学校走廊可玩闭环；48 条 Godot 门禁全绿（2026-12-08）"
     },
     "data_rules_gate": {
       "status": "done",
@@ -74,9 +74,9 @@
     }
   },
   "gates": {
-    "pipeline_steps": 60,
-    "godot_gates": 47,
-    "green": 47,
+    "pipeline_steps": 61,
+    "godot_gates": 48,
+    "green": 48,
     "broken": [],
     "last_run": "2026-12-08",
     "wall_clock_seconds": 150
@@ -92,5 +92,5 @@
   "rules_ci_green": true,
   "rules_ci_note": "2026-11-26 首跑即绿（.github/workflows/rules.yml：validate 47 条 + selftest 25 夹具 + gd_sanity 结构）；badge = passing",
   "interruption_test_pass": true,
-  "next_focus": "评审包已出（design/REVIEW-2026-12-08.md）；区块事件三件已落（看台撬棍/传达室镇定/食堂噪声换food）；评审后按结论决定：合并段数、镇定惩罚强度、事件是否加条件"
+  "next_focus": "评审三条发现已修并真机复验；下一步：真机验区块门换块与三个一次性事件、把 route 上九块填上各自内容"
 }

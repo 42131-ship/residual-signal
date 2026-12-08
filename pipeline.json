@@ -412,6 +412,13 @@
       "gate": "hard",
       "status": "ready",
       "note": "区块一次性事件：看台器材堆给撬棍 / 传达室插门回镇定+推进一小时 / 食堂后厨噪声换吃的；每件只触发一次（再按无效）。断言道具有进背包、镇定真的涨、噪声真的升、面板出两行。要真渲染。"
+    },
+    {
+      "name": "review-fixes",
+      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/review_fixes.gd -- FIXES",
+      "gate": "hard",
+      "status": "ready",
+      "note": "真机评审后的三条修复：① 搜刮面板写「点任意处关闭」且触屏/鼠标点一下真的关（并解锁移动）；② B 段感染体只警告不咬人，玩家进 C 段后才致命；③ 开场过场有独立跳过提示节点。要真渲染。"
     }
   ],
   "forbidden": [

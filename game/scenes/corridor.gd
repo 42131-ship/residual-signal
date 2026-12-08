@@ -354,6 +354,9 @@ func _ready() -> void:
 	_light_zone = ROOM_LIGHT_LEVELS[_current_room_index()] * _theme_ambient
 	# 手机：触摸层 + 生命周期；桌面返回 null，行为与之前完全一致（design/MOBILE.md）。
 	_mobile = MobileSupport.attach(self)
+	# 触屏层先吃到触摸事件，所以「点任意处关闭面板」得由它发信号回来。
+	if _mobile != null and not _mobile.panel_dismissed.is_connected(_close_inspection):
+		_mobile.panel_dismissed.connect(_close_inspection)
 	_refresh_hud_stats()
 	Analytics.track("run_enter", {"mode": "story", "day": int(_run.day), "building": _current_building})
 	_maybe_start_intro()
@@ -371,6 +374,15 @@ func _maybe_start_intro() -> void:
 	_intro.finished.connect(_on_intro_finished)
 	_intro.begin(self, _player)
 	_dim_touch(true)
+
+
+## 走进 C 段 = 威胁真的开始咬人：把 B 段那只的「只警告」摘掉（本段内不再装回去）。
+func _wake_lethal() -> void:
+	if _player == null or _current_room_index() < 2:
+		return
+	for enemy: Enemy in _enemies:
+		if enemy != null and is_instance_valid(enemy) and enemy.warn_only:
+			enemy.warn_only = false
 
 
 ## 开局不逼人：玩家走到 THREAT_WAKE_X 之前，C 区那两只既看不见也听不到（距离 > 追击范围）。
@@ -1911,16 +1923,20 @@ func _show_panel(title: String, lines: Array, id: String) -> void:
 		child.queue_free()
 	_panel_title = title
 	_panel_lines = lines.duplicate()
+	# 面板整体上移 18px、长高 14px：第三行留给「怎么关」，和上面两行不再压字。
 	var panel_x := 8.0
-	var panel_y := 154.0
+	var panel_y := 136.0
 	var panel_w := 368.0
-	var panel_h := 54.0
+	var panel_h := 68.0
 	_add_rect_polygon(_inspection_panel_root, "PanelBg", Vector2(panel_x, panel_y), Vector2(panel_w, panel_h), Color("#0b1119"))
 	_add_ui_frame(_inspection_panel_root, Vector2(panel_x, panel_y), Vector2(panel_w, panel_h), Color("#635e57"))
-	PixelFont.draw(_inspection_panel_root, title, Vector2(16, 160), Color("#f6f6f0"))
+	PixelFont.draw(_inspection_panel_root, title, Vector2(16, 142), Color("#f6f6f0"))
 	for index: int in mini(2, lines.size()):
-		PixelFont.draw(_inspection_panel_root, str(lines[index]), Vector2(16, 176 + index * 14), Color("#9fb2bd"))
-	_draw_hint(_inspection_panel_root, "inspect_close", Vector2(326, 160), Color("#9fb2bd"))
+		PixelFont.draw(_inspection_panel_root, str(lines[index]), Vector2(16, 158 + index * 14), Color("#9fb2bd"))
+	_draw_hint(_inspection_panel_root, "inspect_close", Vector2(326, 142), Color("#9fb2bd"))
+	# 面板是模态的（锁移动），所以必须写清「怎么出去」。真机反馈：只看右上角一个「退」，玩家会以为卡死。
+	PixelFont.draw(_inspection_panel_root, InputHints.get_hint("panel_close"), Vector2(16, 186),
+		Color("#7f909b"))
 	_inspection_panel_root.set_meta("inspection_id", id)
 	_inspection_panel_root.visible = true
 	_inspection_open = true
@@ -1933,6 +1949,7 @@ func _show_panel(title: String, lines: Array, id: String) -> void:
 func _dim_touch(value: bool) -> void:
 	if _mobile != null:
 		_mobile.set_dimmed(value)
+		_mobile.set_panel_open(value)
 
 
 func _close_inspection() -> void:
@@ -2396,6 +2413,9 @@ func _spawn_enemies() -> void:
 		# 每个感染体只守自己那段走廊：B 区的那只永远进不了 A 区，
 		# 搜柜子（A 区）时不会再被两只一起围（真机 10 秒围死就是这么来的）。
 		enemy.leash = _room_span(_room_index_of_x(spawn.x))
+		# B 段那只先只警告不咬人：真机两次都是「刚进走廊就被 B 段咬死」。
+		# 玩家走进 C 段之后由 _wake_lethal() 统一关掉。
+		enemy.warn_only = _room_index_of_x(spawn.x) == 1
 		enemy.home = spawn
 		enemy.attacked.connect(_on_enemy_attacked)
 		enemy.died.connect(_on_enemy_died)
@@ -3023,6 +3043,7 @@ func _process(delta: float) -> void:
 	_update_emergency_lamps(delta)
 	_maybe_wake_threat()
 	_update_san(delta)
+	_wake_lethal()
 	_update_flashlight()
 	_update_depth_order()
 	_update_doors()
@@ -3093,11 +3114,24 @@ func _unhandled_input(event: InputEvent) -> void:
 				_close_travel_map()
 			_consume_input()
 		return
-	# 左键攻击：背包/检查面板打开时不响应。
+	# 面板/背包打开时的第一次点击 = 关闭（真机反馈：模态面板只有一个右上角「退」，玩家会以为卡死）。
+	# 桌面左键点空处同样关，和「点任意处关闭」的文案一致；关掉这一下不再当成攻击。
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
+		if mouse.pressed and (mouse.button_index == MOUSE_BUTTON_LEFT or mouse.button_index == MOUSE_BUTTON_RIGHT):
+			if _inspection_open:
+				_close_inspection()
+				_consume_input()
+				return
 		if mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed and not _inventory_open and not _inspection_open:
 			_perform_attack()
+			_consume_input()
+		return
+	# 触屏：手指按下也关面板（「点任意处关闭」在手机上的兑现）。
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed and _inspection_open:
+			_close_inspection()
 			_consume_input()
 		return
 	if not event is InputEventKey or event.is_echo() or not event.is_pressed():
