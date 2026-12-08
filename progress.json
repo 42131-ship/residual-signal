@@ -92,5 +92,5 @@
   "rules_ci_green": true,
   "rules_ci_note": "2026-11-26 首跑即绿（.github/workflows/rules.yml：validate 47 条 + selftest 25 夹具 + gd_sanity 结构）；badge = passing",
   "interruption_test_pass": true,
-  "next_focus": "评审三条发现已修并真机复验；下一步：真机验区块门换块与三个一次性事件、把 route 上九块填上各自内容"
+  "next_focus": "先修一局状态内核：跨区块背包/镇定/伤口/容器/敌人持久化、事件落盘与新游戏重置（见 design/REVIEW-2026-12-08-NEXT.md）；再做结局可达性与真机复验"
 }
