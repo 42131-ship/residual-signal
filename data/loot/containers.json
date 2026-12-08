@@ -58,6 +58,7 @@
       { "item": "fishing_line", "weight": 1 }
     ],
     "junk": [
+      { "item": "sewer_key", "weight": 2 },
       { "item": "expired_milk", "weight": 3 },
       { "item": "dog_food", "weight": 3 },
       { "item": "beer", "weight": 2 },
@@ -118,6 +119,7 @@
       { "item": "crowbar_small", "weight": 1 }
     ],
     "valuable": [
+      { "item": "sewer_map", "weight": 2 },
       { "item": "antibiotics", "weight": 2 },
       { "item": "first_aid_kit", "weight": 2 },
       { "item": "iv_bag", "weight": 2 },

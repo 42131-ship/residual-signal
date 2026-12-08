@@ -92,5 +92,5 @@
   "rules_ci_green": true,
   "rules_ci_note": "2026-11-26 首跑即绿（.github/workflows/rules.yml：validate 47 条 + selftest 25 夹具 + gd_sanity 结构）；badge = passing",
   "interruption_test_pass": true,
-  "next_focus": "一局状态内核已落地（design/RUN_STATE_V3.md，门禁 run-state-v3）：跨块背包/装备/镇定/伤口/容器/事件/门/敌人死亡/完成标记全部连续。下一步做结局可达性——补同伴与终局选择的产生路径、投放 sewer_map/sewer_key，让 4 个结局可被真正走到；随后真机复验九块路线"
+  "next_focus": "一局状态内核已落地（design/RUN_STATE_V3.md，门禁 run-state-v3），孤狼结局所需 sewer_map/sewer_key 已投放并端到端可达。下一步做同伴与终局选择系统——让 military/betrayal/body_double 有产生路径（谁能活、跟谁走、最后按哪个按钮）；随后真机复验九块路线"
 }

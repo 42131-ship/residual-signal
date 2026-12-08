@@ -12,6 +12,20 @@
   },
   "items": [
     {
+      "id": "sewer_map",
+      "name": "下水道图纸",
+      "category": "intel",
+      "description": "从值班室墙上撕下来的管线图，标着一条没被封死的老通道。",
+      "usage": "持有：结局判定用到它；不主动使用。"
+    },
+    {
+      "id": "sewer_key",
+      "name": "下水道钥匙",
+      "category": "tool",
+      "description": "黄铜钥匙，牌子上写着 B2 通道。",
+      "usage": "持有：结局判定用到它；不主动使用。"
+    },
+    {
       "id": "bottled_water",
       "name": "瓶装水",
       "category": "food",

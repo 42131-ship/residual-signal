@@ -128,8 +128,10 @@ RUNV3_OK scene=continuous save=roundtrip events=once new_run=isolated loot=kept 
 
 ## 6. 已知边界（下一轮）
 
-- **结局可达性**：4 个结局仍不可达（3 个缺同伴/终局选择，孤狼缺 `sewer_map` / `sewer_key` 两个道具）。
-  状态内核已提供 `companions_alive / bond / finale` 的持久化位置，但产生它们的玩法还没做。
+- **结局可达性**：孤狼已可达 —— 2026-12-08 把 `sewer_map` / `sewer_key` 真正投放（物品表 107 件，`valuable` / `junk` 池），
+  并在门禁里做端到端断言「拿到图纸 + 第 26 天 + 无同伴 + control/knowledge 达标 → 命中 lone_wolf」。
+  其余 3 个仍缺**产生路径**：military 要 2 名同伴与终局广播，betrayal / body_double 要终局选择与同伴损失。
+  状态内核已把 `companions_alive / bond / finale` 的持久化位置留好，缺的是玩法本身。
 - **mode / ModePolicy**：`RunState` 仍无 `mode` 字段，三档档案没有入口。
 - **echo-door 的 transfer_log**：门状态已持久化，但「门通向哪、走过几次」还没记。
 - **敌人 AI 中间态**：只持久化「死没死」，不持久化血量/位置/循声计时（换块重刷是当前设计）。

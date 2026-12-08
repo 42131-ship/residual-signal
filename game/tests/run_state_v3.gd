@@ -177,6 +177,26 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
+	# ── ⑥b 孤狼结局：图纸真的在物品表里，条件齐了就能命中 ────────────
+	RegionState.reset()
+	RunState.current = null
+	RunState.clear_saved()
+	var wolf := await _open()
+	_check(wolf._loot.item_detail("sewer_map").size() > 0, "sewer_map must exist in the item table")
+	_check(wolf._loot.item_detail("sewer_key").size() > 0, "sewer_key must exist in the item table")
+	wolf._day.day = 26
+	wolf._run.companions_alive = 0
+	wolf._run.bond = 0.0
+	if wolf._state != null:
+		wolf._state.set_var("control", 0.6)
+		wolf._state.set_var("knowledge", 0.5)
+	wolf._inventory.add("sewer_map")
+	var wolf_id: String = wolf._evaluate_ending()
+	_check(wolf_id == "lone_wolf", "sewer_map must open the lone-wolf ending, got " + wolf_id)
+	wolf.queue_free()
+	await process_frame
+	await process_frame
+
 	# ── ⑦ 读档回到存档区块，且不重播地名过场 ────────────────────────
 	RegionState.reset()
 	RunState.current = null
@@ -216,7 +236,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("RUNV3_OK scene=continuous save=roundtrip events=once new_run=isolated loot=kept finished=persisted region=restored")
+		print("RUNV3_OK scene=continuous save=roundtrip events=once new_run=isolated loot=kept finished=persisted lone_wolf=reachable region=restored")
 		quit(0)
 		return
 	print("RUNV3_FAILED count=%d" % _failures.size())
