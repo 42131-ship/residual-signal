@@ -445,7 +445,9 @@ func _apply_region_props() -> void:
 	var allowed: Array[String] = []
 	for row: Variant in _region.get("props", []):
 		allowed.append(str(row))
-	if allowed.is_empty():
+	# 「props: []」是**真的没有道具**（操场/广场/停车区这类露天区块），不许当成"没写清单"放行。
+	# 只有连 props 键都没有的区块（老数据/未登记）才退回「全摆」。
+	if allowed.is_empty() and not _region.has("props"):
 		return
 	for child: Node in props.get_children():
 		var prop := child as Node2D
