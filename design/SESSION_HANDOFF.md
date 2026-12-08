@@ -323,8 +323,8 @@ const WALK_TOP := 128.0 / WALK_BOTTOM := 216.0 / WALK_LEFT := 14.0 / WALK_RIGHT 
 
 **包与预检现状（收束时实测）**
 
-- `build/android/ResidualSignal-release.apk` 已用 4.7.2 + JDK17 重新导出并 apksigner 签名：**47.7MB / versionCode 1 / 0.1.0**，
-  证书 `CN=starxin, OU=Residual Signal`（SHA-256 `97197791…580e`），预检判定「比最新提交新」。
+- `build/android/ResidualSignal-release.apk` 已用 **4.7.2（与门禁同一引擎）** + JDK17 重新导出并 apksigner 签名：**47.7MB / versionCode 1 / 0.1.0**，
+  证书 `CN=starxin, OU=Residual Signal`（SHA-256 `97197791…580e`），预检判定「比最新提交新」且 `TAPTAP_READY`。
 - 这一版包含本轮全部增量：字体图集补 6 字、6 个定位音效与静音开关、宽松模式、离线存档码、触控自定义（按键三档 / 摇杆跟随或固定）。**尚未在真机装过这一版**（D25 仍欠）。
 - **TapTap 应用已建并绑定**：`appId 1144241`（冒险 / APK / 适龄 16），仓库 `.taptap/project.json` 已写入；
   服务端读回 `declared_package_types=[apk]`、`is_level=false`。预检从「未绑定」变成「资料缺 4 项必填 + 6 项物料」。
