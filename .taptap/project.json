@@ -1,0 +1,10 @@
+{
+  "developer_id": 489018,
+  "developer_name": "starxin的工作室",
+  "app_id": 1144241,
+  "app_name": "残余信号",
+  "package_type": "apk",
+  "package_name": "com.starxin.residualsignal",
+  "bound_at": "2026-12-09",
+  "note": "本机 taptap-cli 为 2026.11.24，不含 app +bind-project，故按 tools/taptap_preflight.py 的读取口径手写本文件；升级 CLI 后可重跑绑定覆盖。"
+}

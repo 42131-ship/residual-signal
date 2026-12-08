@@ -62,7 +62,7 @@ node D:\Downloads\残余信号\.tools\npm\package\bin\npm-cli.js install -g '@ta
 | 名下游戏 | **只有 1 个**：`感染之夜`，`appId = 991852`，①未发布（`review_status = 0`） |
 | 那是不是本项目 | **不是**。`basic-info` 读出来是「1930 年代邮轮上的 5 分钟社交推理小品、Windows 64 位 demo」——和残余信号（像素生存恐怖）无关 |
 | 版本 | `感染之夜` 只有 `V-20261021`（draft，2026-10-21 创建） |
-| 残余信号 | **还没有 app**：要发就得先 `app create`（写操作，先 `--dry-run`） |
+| 残余信号 | **已创建草稿**：`appId = 1144241`（2026-12-09，冒险 / APK / 适龄 16 / `com.starxin.residualsignal`），仓库已绑定（`.taptap/project.json`） |
 
 `感染之夜` 提审前的缺口（`app analyze-status` 实测，可当「一个空壳 draft 长什么样」的参照）：
 
@@ -80,7 +80,10 @@ node D:\Downloads\残余信号\.tools\npm\package\bin\npm-cli.js install -g '@ta
 ### 2.2 手游优先的接入点（2026-12-09 实测）
 
 - **命令名有变**：新版 CLI 里发布相关命令是 `app create` / `app create-draft`、`app +readiness`、`app analyze-status`、`app +bind-project`、`development integrate|build|docs`；以 `taptap-cli app --help` 为准。
-- **项目绑定**：`taptap-cli app +bind-project --dev-id 489018 --app-id <appId> --package-type apk` 会在仓库写入 `.taptap/project.json`（只存非机密 ID）。必须在应用创建并确认后执行。
+- **项目绑定**：本机 CLI 为 `2026.11.24`（不含 `app +bind-project`，也没有 `app +readiness`），
+  因此 `.taptap/project.json` 按 `tools/taptap_preflight.py` 的读取口径手写（只存非机密 ID），
+  服务端身份已用 `app analyze-status` 读回核对（`declared_package_types=[apk]`、`is_level=false`）。
+  升级 CLI 到 `2026.12.7` 后可重跑 `+bind-project` 覆盖，并恢复预检里的 `+readiness` 段。
 - **生态能力边界**：`development integrate cloud-save|vibrate|share|leaderboard|ads` 的接口全部只适用于 **TapTap 小游戏（H5）**。本作是 Godot 原生 APK：云存档、分享、排行榜接不上；振动已用 Godot 原生 `Input.vibrate_handheld()` 实现并按同一规范约束（分级、限频、可关）。
 - **APK 路线的接入点**：商店资料与素材、包体上传与自测二维码、资质、玩家评价查询与官方回复、经营数据。
 - **创建预览**：`{"title":"残余信号 Residual Signal","category":"adventure","developer_role":"developer","package_type":"apk","age_rating":16}`。`package_type` 创建后不可更改；PC 包后续按同一应用的附加包体规划。

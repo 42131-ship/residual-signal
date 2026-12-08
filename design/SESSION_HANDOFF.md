@@ -326,8 +326,12 @@ const WALK_TOP := 128.0 / WALK_BOTTOM := 216.0 / WALK_LEFT := 14.0 / WALK_RIGHT 
 - `build/android/ResidualSignal-release.apk` 已用 4.7.2 + JDK17 重新导出并 apksigner 签名：**47.7MB / versionCode 1 / 0.1.0**，
   证书 `CN=starxin, OU=Residual Signal`（SHA-256 `97197791…580e`），预检判定「比最新提交新」。
 - 这一版包含本轮全部增量：字体图集补 6 字、6 个定位音效与静音开关、宽松模式、离线存档码、触控自定义（按键三档 / 摇杆跟随或固定）。**尚未在真机装过这一版**（D25 仍欠）。
-- `tools/taptap_preflight.py --no-remote` 现在只剩**一条**别人代不了的 blocker：`仓库还没绑定 TapTap 游戏`。
-  （跑之前把 `taptap-cli` 加进 PATH：`.tools\npm-global`，否则会多报一条「CLI 不可用」。）
+- **TapTap 应用已建并绑定**：`appId 1144241`（冒险 / APK / 适龄 16），仓库 `.taptap/project.json` 已写入；
+  服务端读回 `declared_package_types=[apk]`、`is_level=false`。预检从「未绑定」变成「资料缺 4 项必填 + 6 项物料」。
+- 剩余 blocker：① 6 项物料（banner / cover / cover_vertical / library_hero / logo / video，视频须真实录屏）；
+  ② 服务端必填 `description` / `promotion_material_type` / `banner_4` / `screenshots`；③ 包体上传与 `select-package` 绑定。
+- 本机 `taptap-cli 2026.11.24` 缺 `app +readiness` 与 `+bind-project`，预检的「就绪度」段会报 unknown subcommand；
+  装 npm 后升级到 `2026.12.7` 即可恢复（本机 Node 无 npm，暂以 `analyze-status` 读回代替）。
 - 物料 7 项已就位（图标 + 6 张截图）；**仍缺 banner / cover / cover_vertical / library_hero / logo / video**——其中视频必须要真实录屏，尺寸口径要等拿到 appId 后读 `image_spec`，别按通用文档瞎猜。
 - 玩家脚本复跑 `PLAY_SUMMARY failures=0` / `PLAY_OK`，主流程在加振动后无回归。
 
