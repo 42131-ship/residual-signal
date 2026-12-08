@@ -24,14 +24,33 @@ static func event_key(region_id: String, event_id: String) -> String:
 	return "%s:%s" % [region_id, event_id]
 
 
+## v3：事件账本的真源是 RunState.claimed_event_ids（随存档落盘）。
+## 静态 firedevents 只作门禁/无 RunState 时的进程内镜像，存档重载后不再重复发奖。
 static func event_fired(region_id: String, event_id: String) -> bool:
-	return fired_events.has(event_key(region_id, event_id))
+	var key := event_key(region_id, event_id)
+	var run := RunState.current
+	if run != null:
+		return run.event_claimed(key)
+	return fired_events.has(key)
+
+
+## 原子领取：返回 false = 已经领过，调用方必须先拿到 true 再发奖励（P0-2）。
+static func claim_event(region_id: String, event_id: String) -> bool:
+	var key := event_key(region_id, event_id)
+	var run := RunState.current
+	if run != null:
+		var won := run.claim_event(key)
+		if won and not fired_events.has(key):
+			fired_events.append(key)
+		return won
+	if fired_events.has(key):
+		return false
+	fired_events.append(key)
+	return true
 
 
 static func mark_event_fired(region_id: String, event_id: String) -> void:
-	var key := event_key(region_id, event_id)
-	if not fired_events.has(key):
-		fired_events.append(key)
+	claim_event(region_id, event_id)
 ## 门禁开关：道具场景那两条门禁（corridor-inspect / corridor-preview）测的是**整栋楼的
 ## 15 件道具**本身，不测区块过滤。它们把这里置 true，走廊就不按区块藏道具。
 ## 正常游玩永远是 false——区块过滤才是玩法。

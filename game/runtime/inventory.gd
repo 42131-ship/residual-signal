@@ -79,3 +79,18 @@ func entries() -> Array[Dictionary]:
 func clear() -> void:
 	_counts.clear()
 	_order.clear()
+
+
+## v3：一局状态序列化。保留顺序与重复数量，恢复后 entries()/ids() 与存档前一致。
+func to_ids() -> Array[String]:
+	var out: Array[String] = []
+	for item_id: String in _order:
+		for _index in range(count_of(item_id)):
+			out.append(item_id)
+	return out
+
+
+func restore(ids: Array) -> void:
+	clear()
+	for value: Variant in ids:
+		add(str(value), 1)

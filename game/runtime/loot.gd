@@ -12,6 +12,9 @@ var _items: Dictionary = {}
 var _refresh: Dictionary = {}
 ## id -> true：剧情模式下容器搜过就永久为空（不按天刷新）。
 var _searched: Dictionary = {}
+## v3：容器搜过但背包满没拿走的剩余物（id -> [item_id, ...]）。
+## 玩家再按一次交互可以把它们取回来，不会被永久吞掉（评审 P1）。
+var _leftovers: Dictionary = {}
 var _load_error := ""
 
 
@@ -141,6 +144,52 @@ func search(id: String, day: int, salt: int = 0, mode := "story") -> Dictionary:
 
 func reset() -> void:
 	_searched.clear()
+	_leftovers.clear()
+
+
+## ── v3：容器事务（换区块 / 读档 / 背包满都不丢物资）──────────────────
+
+func leftovers_of(id: String) -> Array:
+	var value: Variant = _leftovers.get(id, [])
+	return (value as Array).duplicate() if value is Array else []
+
+
+func set_leftovers(id: String, item_ids: Array) -> void:
+	if item_ids.is_empty():
+		_leftovers.erase(id)
+		return
+	var clean: Array[String] = []
+	for value: Variant in item_ids:
+		var item_id := str(value)
+		if not item_id.is_empty():
+			clean.append(item_id)
+	_leftovers[id] = clean
+
+
+func snapshot_state() -> Dictionary:
+	var searched: Array[String] = []
+	for id: String in _searched:
+		if bool(_searched[id]):
+			searched.append(id)
+	var leftovers: Dictionary = {}
+	for id: String in _leftovers:
+		leftovers[id] = (_leftovers[id] as Array).duplicate()
+	return {"searched": searched, "leftovers": leftovers}
+
+
+func restore_state(data: Dictionary) -> void:
+	_searched.clear()
+	_leftovers.clear()
+	var searched: Variant = data.get("searched", [])
+	if searched is Array:
+		for value: Variant in searched:
+			var id := str(value)
+			if not id.is_empty():
+				_searched[id] = true
+	var leftovers: Variant = data.get("leftovers", {})
+	if leftovers is Dictionary:
+		for key: Variant in leftovers:
+			set_leftovers(str(key), leftovers[key])
 
 
 # ── 内部 ─────────────────────────────────────────────────────

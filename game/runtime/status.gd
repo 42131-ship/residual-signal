@@ -180,3 +180,28 @@ func summary() -> String:
 	for row: Dictionary in active():
 		parts.append("%s%d" % [str(row["label"]), int(row["stage"])])
 	return " ".join(parts)
+
+
+## v3：一局状态序列化。_defs 是静态数据，只存阶段与累计小时。
+func snapshot() -> Dictionary:
+	return {
+		"stages": _stage.duplicate(true),
+		"hours": _hours.duplicate(true),
+	}
+
+
+func restore(data: Dictionary) -> void:
+	_stage.clear()
+	_hours.clear()
+	var stages: Variant = data.get("stages", {})
+	if stages is Dictionary:
+		for id: Variant in stages:
+			var key := str(id)
+			if _defs.has(key):
+				_stage[key] = clampi(int(stages[id]), 0, max_stage_of(key))
+	var hours: Variant = data.get("hours", {})
+	if hours is Dictionary:
+		for id: Variant in hours:
+			var key := str(id)
+			if _defs.has(key):
+				_hours[key] = maxf(0.0, float(hours[id]))

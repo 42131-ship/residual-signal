@@ -361,6 +361,9 @@ func _ready() -> void:
 	if _mobile != null and not _mobile.panel_dismissed.is_connected(_close_inspection):
 		_mobile.panel_dismissed.connect(_close_inspection)
 	_refresh_hud_stats()
+	# v3：换区块 / 读档 / 重启都会重建这个场景，实例字段全部清零。
+	# 一局状态在 RunState 里，这里统一恢复回来，重画一次 HUD。
+	_restore_run_state()
 	Analytics.track("run_enter", {"mode": "story", "day": int(_run.day), "building": _current_building})
 	_maybe_start_intro()
 	# 从区块门走进来的：先糊一层黑再淡开，中间浮出区块名（开局/继续不放）。
@@ -409,7 +412,13 @@ func _on_intro_finished() -> void:
 ## 校园图：把「这次进的是哪一块」定下来，区块数据挂在 _region 上。
 ## 默认主楼一层；门禁/以后的「门把你送到哪」用 RegionState.request() 指定。
 func _load_region() -> void:
-	_region_id = RegionState.consume()
+	var consumed := RegionState.consume()
+	# v3：读档继续时没有门请求，用存档里的区块回到原来那一块；
+	# 有显式门请求时以请求为准（并保留 arrived_via_gate 的地名过场语义）。
+	var saved_region := ""
+	if _run != null:
+		saved_region = _run.region_id
+	_region_id = consumed if RegionState.arrived_via_gate or saved_region.is_empty() else saved_region
 	_region = {}
 	_campus = {}
 	if not FileAccess.file_exists(CAMPUS_PATH):
@@ -631,6 +640,11 @@ func _fire_region_event() -> void:
 		return
 	var kind := str(event.get("kind", ""))
 	var event_id := str(event.get("id", ""))
+	if kind not in ["grant", "calm", "noise_food"]:
+		return
+	# v3：先原子领取、再发奖励、最后落盘（P0-2：存档重载后不能重复领取）。
+	if not RegionState.claim_event(_region_id, event_id):
+		return
 	match kind:
 		"grant":
 			var item_id := str(event.get("item", ""))
@@ -650,11 +664,12 @@ func _fire_region_event() -> void:
 			_toast_combat("动静不小，但拿到了吃的")
 		_:
 			return
-	RegionState.mark_event_fired(_region_id, event_id)
 	# 台词：一次事件两行，第一行进战斗提示条，第二行进调查面板（复用现有面板不另造 UI）。
 	var lines: Array = event.get("lines", [])
 	if lines.size() >= 2:
 		_show_panel(str(event.get("label", "")), lines, "event:" + event_id)
+	# 事件账本立刻写盘：保存/重启后不能再领一次。
+	_persist_run()
 	_refresh_hud_stats()
 
 
@@ -1159,29 +1174,30 @@ func _toggle_door(index: int) -> void:
 	if index < 0 or index >= _doors.size():
 		return
 	var door: Dictionary = _doors[index]
+	var toast := ""
 	if bool(door["locked"]):
-		if _inventory.has("keys") or _is_melee_equipped():
-			door["locked"] = false
-			door["open"] = true
-			_apply_door_state(index)
-			_door_toast("撬开了锁")
-		else:
+		if not (_inventory.has("keys") or _is_melee_equipped()):
 			_door_toast("锁着，需要钥匙或撬棍")
-		return
-	if bool(door["open"]):
+			return
+		door["locked"] = false
+		door["open"] = true
+		toast = "撬开了锁"
+	elif bool(door["open"]):
 		door["open"] = false
-		_apply_door_state(index)
-		_door_toast("关上了门")
+		toast = "关上了门"
 	elif _inventory.has("padlock"):
 		_inventory.remove("padlock", 1)
 		door["locked"] = true
 		door["open"] = false
-		_apply_door_state(index)
-		_door_toast("挂锁锁上了")
+		toast = "挂锁锁上了"
 	else:
 		door["open"] = true
-		_apply_door_state(index)
-		_door_toast("打开了门")
+		toast = "打开了门"
+	_apply_door_state(index)
+	if not toast.is_empty():
+		_door_toast(toast)
+	# v3：门状态属于一局状态，换区块回来不能重置。
+	_persist_run()
 
 
 func _apply_door_state(index: int) -> void:
@@ -1645,6 +1661,20 @@ func _show_inspection(id: String) -> void:
 func _search_container(id: String) -> void:
 	if _loot == null:
 		return
+	# v3：容器事务第一步 —— 上次因背包满没拿走的剩余物先取回来，不重新生成。
+	# 这样「满背包搜索」只是暂时拿不到，不会把物资永久吞掉（评审 P1）。
+	var leftovers: Array = _loot.leftovers_of(id)
+	if not leftovers.is_empty():
+		var bulk: Dictionary = _inventory.add_many(leftovers)
+		var taken: Array = bulk.get("added", [])
+		var still: Array = bulk.get("rejected", [])
+		_loot.set_leftovers(id, still)
+		_persist_run()
+		var second_line := "都拿走了" if still.is_empty() else "还剩 %d 件没拿" % still.size()
+		_show_panel(_loot.label_of(id),
+			["取回剩下的东西（%d 件）" % taken.size(), second_line], id)
+		_refresh_hud_stats()
+		return
 	# 剧情模式：容器搜过一次就永久为空（不按天刷新）。
 	var result: Dictionary = _loot.search(id, _world_day, 0, "story")
 	if not bool(result.get("ok", false)):
@@ -1672,12 +1702,15 @@ func _search_container(id: String) -> void:
 	if rejected.is_empty():
 		lines[1] = "已放入背包（%d/%d）" % [_inventory.total(), _inventory.capacity]
 	else:
-		lines[1] = "背包满了，剩 %d 件没拿" % rejected.size()
+		lines[1] = "背包满了，剩 %d 件没拿（再按一次可取回）" % rejected.size()
+		# v3：拒收的物品留在容器里，之后再按 E 就能取回；容器状态随存档落盘。
+		_loot.set_leftovers(id, rejected)
 	Analytics.track("loot_search", {
 		"container": id, "day": int(_world_day), "status": "ok",
 		"items": added.size(), "rejected": rejected.size(),
 	})
 	_show_panel(_loot.label_of(id), lines, id)
+	_persist_run()
 	_refresh_hud_stats()
 
 
@@ -2486,6 +2519,8 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	})
 	_toast_combat("感染体倒下了")
 	# 不立刻 queue_free：保留节点（已停物理、停在倒地帧），门禁与调试仍能读到 dead。
+	# v3：死亡快照落盘，换区块再回来不复活。
+	_persist_run()
 	_refresh_hud_stats()
 
 
@@ -2618,6 +2653,10 @@ func _on_map_chosen(target: String) -> void:
 func _depart_to(target: String) -> void:
 	if _day == null or _travel == null:
 		return
+	# v3：30 天走完就是走完了。读档回来 DayCycle.finished 会恢复，不能再继续结算（评审 P1）。
+	if _day.finished:
+		_toast_combat("三十天已经走完了。")
+		return
 	# D3：行动次数取真源（RunState.actions_left），不再写死 1。
 	var from_building := _current_building
 	var verdict := _travel.can_travel(_current_building, target, {"fuel": _fuel, "actions_left": _run.actions_left, "hour": 12})
@@ -2691,6 +2730,7 @@ func _depart_to(target: String) -> void:
 
 
 ## 把走廊的状态写回 RunState 并存盘 —— 切场景/重启都靠它。
+## v3：除了旧有的天数/物资，整组一局运行状态也在这里收进唯一真源。
 func _persist_run() -> void:
 	if _run == null:
 		return
@@ -2707,7 +2747,141 @@ func _persist_run() -> void:
 		for key: String in CARD_VARIABLE_KEYS:
 			vars[key] = _state.var_of(key)
 		_run.world_vars = vars
+	_capture_run_state()
 	_run.save()
+
+
+## v3：把散落在场景实例里的一局状态收进 RunState（唯一真源）。
+## 只收「一局内必须连续」的；节点引用、UI 焦点、渲染资源不进来。
+func _capture_run_state() -> void:
+	if _run == null:
+		return
+	_run.region_id = _region_id
+	_run.finished = _day.finished if _day != null else _run.finished
+	if _inventory != null:
+		_run.inventory = _inventory.to_ids()
+	if _status != null:
+		var snap: Dictionary = _status.snapshot()
+		_run.status_stages = (snap.get("stages", {}) as Dictionary).duplicate(true)
+		_run.status_hours = (snap.get("hours", {}) as Dictionary).duplicate(true)
+	if _loot != null:
+		var loot_state: Dictionary = _loot.snapshot_state()
+		_run.searched_containers = _strings_from(loot_state.get("searched", []))
+		_run.container_leftovers = (loot_state.get("leftovers", {}) as Dictionary).duplicate(true)
+	_run.san = _san
+	_run.equipped = _equipped
+	_run.weapon_damage = _weapon_damage
+	_run.weapon_durability = _weapon_durability
+	_run.weapon_magazine = _weapon_magazine
+	_run.weapon_ammo = _weapon_ammo
+	_run.magazine = _magazine
+	_run.noise = _noise
+	_run.enemies_killed = _enemies_killed
+	_run.attacks = _attacks
+	_run.down_count = _down_count
+	_run.down_day = _down_day
+	_run.card_day = _card_day
+	_run.cards_fired = _cards_fired
+	_run.last_card_id = _last_card_id
+	_run.last_card_text = _last_card_text
+	_capture_door_states()
+	_capture_enemy_states()
+
+
+func _capture_door_states() -> void:
+	var doors: Dictionary = {}
+	for door: Dictionary in _doors:
+		var id := str(door.get("id", ""))
+		if not id.is_empty():
+			doors[id] = {
+				"open": bool(door.get("open", true)),
+				"locked": bool(door.get("locked", false)),
+			}
+	_run.door_states = doors
+
+
+func _capture_enemy_states() -> void:
+	# 只重写当前区块的记录，其它区块的死亡标记要留着（回头走不会复活）。
+	var kept: Dictionary = {}
+	var prefix := _region_id + ":"
+	for key: Variant in _run.enemy_dead:
+		if not str(key).begins_with(prefix):
+			kept[str(key)] = true
+	for index: int in _enemies.size():
+		var enemy: Enemy = _enemies[index]
+		if enemy != null and is_instance_valid(enemy) and enemy.dead:
+			kept["%s%d" % [prefix, index]] = true
+	_run.enemy_dead = kept
+
+
+func _restore_door_states() -> void:
+	for index: int in _doors.size():
+		var door: Dictionary = _doors[index]
+		var saved: Variant = _run.door_states.get(str(door.get("id", "")), null)
+		if not saved is Dictionary:
+			continue
+		door["open"] = bool((saved as Dictionary).get("open", true))
+		door["locked"] = bool((saved as Dictionary).get("locked", false))
+		_apply_door_state(index)
+
+
+func _restore_enemy_states() -> void:
+	var prefix := _region_id + ":"
+	for index: int in _enemies.size():
+		if not bool(_run.enemy_dead.get("%s%d" % [prefix, index], false)):
+			continue
+		var enemy: Enemy = _enemies[index]
+		if enemy != null and is_instance_valid(enemy):
+			enemy.dead = true
+			enemy.visible = false
+
+
+## v3：场景重建后从唯一真源恢复一局状态。调用点在 _ready 末尾（所有节点已建好）。
+func _restore_run_state() -> void:
+	if _run == null:
+		return
+	# 区块以「这次实际进的是哪块」为准，并回报给真源（读档也落盘）。
+	_run.region_id = _region_id
+	if _inventory != null:
+		_inventory.restore(_run.inventory)
+	if _status != null:
+		_status.restore({"stages": _run.status_stages, "hours": _run.status_hours})
+	if _loot != null:
+		_loot.restore_state({
+			"searched": _run.searched_containers,
+			"leftovers": _run.container_leftovers,
+		})
+	_san = clampf(_run.san, 0.0, SAN_MAX)
+	_equipped = _run.equipped
+	_weapon_damage = _run.weapon_damage
+	_weapon_durability = _run.weapon_durability
+	_weapon_magazine = _run.weapon_magazine
+	_weapon_ammo = _run.weapon_ammo
+	_magazine = _run.magazine
+	_noise = _run.noise
+	_enemies_killed = _run.enemies_killed
+	_attacks = _run.attacks
+	_down_count = _run.down_count
+	_down_day = _run.down_day
+	_card_day = _run.card_day
+	_cards_fired = _run.cards_fired
+	_last_card_id = _run.last_card_id
+	_last_card_text = _run.last_card_text
+	if _day != null:
+		_day.finished = _run.finished
+	_restore_door_states()
+	_restore_enemy_states()
+	_refresh_dizzy()
+	_refresh_hud_stats()
+
+
+## JSON/Variant → Array[String] 的收敛，避免脏存档把整局状态带崩。
+static func _strings_from(value: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if value is Array:
+		for item: Variant in value:
+			out.append(str(item))
+	return out
 
 
 ## D12：world_state 的世界日与 DayCycle 对齐（卡牌 trigger.day 依赖它）。

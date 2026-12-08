@@ -28,7 +28,7 @@ const TMP := "user://run.tmp"
 
 ## 「这是一份存档」的判定：存的是状态字典本身，版本由 RunState 迁移。
 ## 空 schema = v0 老档（本项目最早那批），也要能读回来。
-const ACCEPT_SCHEMAS := ["", "run-state.v0", "run-state.v1", "run-state.v2"]
+const ACCEPT_SCHEMAS := ["", "run-state.v0", "run-state.v1", "run-state.v2", "run-state.v3"]
 
 
 static func paths() -> Dictionary:
