@@ -59,6 +59,9 @@ const DOOR_ANCHOR_Y := (WALK_TOP + WALK_BOTTOM) * 0.5
 const DOOR_DEPTH_TOLERANCE := (WALK_BOTTOM - WALK_TOP) * 0.5 + 8.0
 ## 战斗：近战/枪械的够到距离与敌人深度容差。
 const MELEE_REACH := 36.0
+## 挥击自动转身的范围：比近战距离宽一点（56px），让「贴脸但方向反了」的那一下不至于白挥。
+## 触屏没有准心，这个范围是给手机用的；PC 上同样生效，只是少一次空挥。
+const ATTACK_FACE_ASSIST := 56.0
 const FIREARM_REACH := 320.0
 const ENEMY_DEPTH_TOLERANCE := 30.0
 ## 初始感染体位置：都在 C 区深处（离出生点 ~440px）。
@@ -2287,6 +2290,10 @@ func _perform_attack() -> void:
 	# 可重入锁：一次挥击的 0.75s 里忽略新输入（不排队、不打断、不重复结算伤害）。
 	if _attack_frames > 0:
 		return
+	# 触屏没有准心：挥击先朝最近的可打目标转身（PC 上也不会更难，只少一次「方向不对」的空挥）。
+	var aim := _nearest_enemy_within(ATTACK_FACE_ASSIST)
+	if aim != null:
+		_player.facing_x = 1.0 if aim.global_position.x >= _player.global_position.x else -1.0
 	_attacks += 1
 	_attack_frames = ATTACK_FRAMES
 	_attack_anim_t = 0.0
@@ -2324,6 +2331,22 @@ func _perform_attack() -> void:
 			if _weapon_durability <= 0:
 				_break_weapon()
 	_refresh_hud_stats()
+
+
+## 最近的活体（不看朝向、不看纵深太远）：挥击前的自动转身用它。
+func _nearest_enemy_within(reach: float) -> Enemy:
+	var best: Enemy = null
+	var best_distance := reach
+	for enemy: Enemy in _enemies:
+		if not is_instance_valid(enemy) or enemy.dead:
+			continue
+		var dx := absf(enemy.global_position.x - _player.global_position.x)
+		var dy := absf(enemy.global_position.y - _player.global_position.y)
+		if dy > ENEMY_DEPTH_TOLERANCE or dx > best_distance:
+			continue
+		best_distance = dx
+		best = enemy
+	return best
 
 
 func _enemy_in_reach(reach: float) -> Enemy:

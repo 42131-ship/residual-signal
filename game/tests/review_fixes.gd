@@ -111,8 +111,34 @@ func _run() -> void:
 	second.queue_free()
 	await process_frame
 
-	# ③ 开场过场有独立的跳过提示
+	# ② b 挥击自动转身：敌人贴在背后也能打中（触屏没有准心）
 	RegionState.reset()
+	var fight := SCENE.instantiate() as Node2D
+	root.add_child(fight)
+	await process_frame
+	await process_frame
+	var fighter: Player = fight._player
+	fight.disarm_enemies()
+	var target: Enemy = null
+	for enemy: Enemy in fight._enemies:
+		if enemy != null and is_instance_valid(enemy):
+			target = enemy
+			break
+	if target != null:
+		fighter.global_position = Vector2(300.0, 168.0)
+		target.global_position = Vector2(300.0 - 21.0, 168.0)   # 贴在**背后**
+		fighter.facing_x = 1.0                                   # 面朝右（错误方向）
+		await process_frame
+		var hp_before := target.hp
+		fight._attack_frames = 0
+		fight._perform_attack()
+		await process_frame
+		_check(target.hp < hp_before,
+			"attacking with an enemy right behind must turn around and hit (hp %d -> %d)" % [hp_before, target.hp])
+		fight.queue_free()
+		await process_frame
+
+	# ③ 开场过场有独立的跳过提示	RegionState.reset()
 	IntroFlag.reset()
 	IntroFlag.request()
 	var third := SCENE.instantiate() as Node2D
