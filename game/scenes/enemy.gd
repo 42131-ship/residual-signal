@@ -79,7 +79,7 @@ func _physics_process(delta: float) -> void:
 			hearing_time = maxf(0.0, hearing_time - delta)
 			var to_sound := _hearing_target - global_position
 			if to_sound.length() > 6.0:
-				global_position += to_sound.normalized() * speed * HEAR_SPEED_FACTOR * delta
+				global_position += to_sound.normalized() * _move_speed() * HEAR_SPEED_FACTOR * delta
 				_clamp_to_leash()
 				if _sprite != null:
 					_sprite.flip_h = to_sound.x < 0.0
@@ -90,16 +90,21 @@ func _physics_process(delta: float) -> void:
 	# 玩家进入追击范围：看见优先于听见。
 	hearing_time = 0.0
 	if distance > ATTACK_RANGE:
-		global_position += to_player.normalized() * speed * delta
+		global_position += to_player.normalized() * _move_speed() * delta
 		_clamp_to_leash()
 		if _sprite != null:
 			_sprite.flip_h = to_player.x < 0.0
 		_chasing = true
 	elif _cooldown <= 0.0 and not warn_only:
-		_cooldown = ATTACK_COOLDOWN
+		_cooldown = Difficulty.enemy_cooldown()
 		attacked.emit(damage)
 	z_index = int(global_position.y)
 	_advance_anim(delta)
+
+
+## 宽松模式只缩追击速度，不改伤害/数量（见 game/runtime/difficulty.gd）。
+func _move_speed() -> float:
+	return speed * Difficulty.enemy_speed_scale()
 
 
 ## 关在走道里，再关在自己的区块里。

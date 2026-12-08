@@ -449,6 +449,13 @@
       "gate": "hard",
       "status": "ready",
       "note": "P0-3/OPT-03：方位（左 -1 / 正前 0 / 右 +1，身体音不偏）、距离三档 near>mid>far、楼层低通 level>up>down、静音开关落盘。"
+    },
+    {
+      "name": "assist",
+      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/assist.gd -- ASSIST",
+      "gate": "hard",
+      "status": "ready",
+      "note": "P0-5/OPT-07：宽松模式两套参数（无敌帧 0.7→1.0s、攻击冷却 1.2→1.7s、追击速度 ×0.85），默认关闭、落盘、伤害与血量不变。"
     }
   ],
   "forbidden": [

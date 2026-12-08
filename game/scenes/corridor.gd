@@ -2639,7 +2639,7 @@ func _on_enemy_attacked(damage: int, source: Enemy = null) -> void:
 	# 无敌帧：一次抓伤之后 0.7s 内不吃第二下（两只贴脸也不会同帧削两刀）。
 	if _hurt_immune > 0.0:
 		return
-	_hurt_immune = HURT_IFRAMES
+	_hurt_immune = Difficulty.iframes()
 	_health = clampf(_health - 0.15 * float(damage), 0.0, 1.0)
 	var stage := _status.apply("wound")
 	_player_hurt_t = 0.22

@@ -18,7 +18,7 @@ const BG_PATH := "res://art/generated_candidates/maps/menu_bg.png"
 const SCRIM := Color(0.043, 0.067, 0.098, 0.55)
 
 var _index := 0
-var _settings_row := 0        # 设置页光标：0 分析数据 / 1 振动反馈 / 2 声音
+var _settings_row := 0        # 设置页光标：0 分析数据 / 1 振动反馈 / 2 声音 / 3 宽松模式
 var _view := "root"          # root / endings / settings / consent
 var _message := ""
 var _message_frames := 0
@@ -186,19 +186,21 @@ func _render_settings() -> void:
 	var haptic_text := "振动反馈：%s" % ("开启" if MobileSupport.haptics_enabled() else "关闭")
 	# 第三行：声音开关（P0-3）。关掉就一句都不出，连脚步也没有 —— 玩家自己的静音权。
 	var audio_text := "声音：%s" % ("关闭" if AudioDirector.muted() else "开启")
-	var rows: Array[String] = [state_text, haptic_text, audio_text]
+	# 第四行：宽松模式（OPT-07）。只放宽反应时间，不改世界规则。
+	var assist_text := "宽松模式：%s" % ("开启" if Difficulty.assist_enabled() else "关闭")
+	var rows: Array[String] = [state_text, haptic_text, audio_text, assist_text]
 	for index in range(rows.size()):
 		var row_y := 44.0 + index * 22.0
 		if index == _settings_row:
 			_add_rect(Vector2(12, row_y - 4), Vector2(200, 18), DIM)
 		PixelFont.draw(_body_root, rows[index], Vector2(16, row_y), BRIGHT)
-	var y := 96.0
+	var y := 124.0
 	for line: String in Analytics.privacy_lines():
 		y = _draw_wrapped(_body_root, line, Vector2(16, y), INK, 25, 14.0)
 	_draw_hint("menu_toggle", Vector2(16, 194), INK)
 
 
-## 设置页的开关共三行：0 分析数据、1 振动反馈、2 声音。键盘/触屏都走这里，状态只有一份。
+## 设置页的开关共四行：0 分析数据、1 振动反馈、2 声音、3 宽松模式。键盘/触屏都走这里，状态只有一份。
 func _toggle_settings_row() -> void:
 	if _settings_row == 0:
 		if Analytics.has_consent():
@@ -212,6 +214,9 @@ func _toggle_settings_row() -> void:
 		# 打开时给一声底噪做确认；关闭后 play 会被静音拦下，不会「关了还响」。
 		if not was_audible:
 			AudioDirector.play("ambience.room_tone", Vector2.INF, Vector2.ZERO)
+		return
+	if _settings_row == 3:
+		Difficulty.set_assist_enabled(not Difficulty.assist_enabled())
 		return
 	var enabled := not MobileSupport.haptics_enabled()
 	MobileSupport.set_haptics_enabled(enabled)
@@ -331,10 +336,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _view == "settings":
 		if event.is_action_pressed("menu_up"):
-			_settings_row = clampi(_settings_row - 1, 0, 2)
+			_settings_row = clampi(_settings_row - 1, 0, 3)
 			_render()
 		elif event.is_action_pressed("menu_down"):
-			_settings_row = clampi(_settings_row + 1, 0, 2)
+			_settings_row = clampi(_settings_row + 1, 0, 3)
 			_render()
 		elif event.is_action_pressed("menu_confirm"):
 			_toggle_settings_row()
@@ -370,7 +375,7 @@ func _handle_tap(canvas_point: Vector2) -> void:
 				return
 		return
 	if _view == "settings":
-		for row in range(3):
+		for row in range(4):
 			if Rect2(12, 40 + row * 22, 200, 22).has_point(point):
 				_settings_row = row
 				_toggle_settings_row()
