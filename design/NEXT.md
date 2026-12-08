@@ -5,6 +5,7 @@
 > 47 条数据规则、Godot 门禁 **41 条全绿**（2026-11-26，148 秒；`pipeline.json` 共 54 步、无 `broken`）。
 > 真机已跑通整套流程（[`MOBILE-REVIEW.md`](MOBILE-REVIEW.md)）；机器可读进度见 [`../progress.json`](../progress.json)（57%）。
 > 载体建议的依据见 [`RELEASE_FEASIBILITY.md`](RELEASE_FEASIBILITY.md)（版号在这一组事实下是 `optional`）。
+> 一局状态、存档、背包与事件的 GitHub 方案选型见 [`RESEARCH-2026-12-08-SOLUTIONS.md`](RESEARCH-2026-12-08-SOLUTIONS.md)。
 
 ---
 
