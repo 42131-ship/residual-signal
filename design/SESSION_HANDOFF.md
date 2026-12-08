@@ -317,6 +317,13 @@ const WALK_TOP := 128.0 / WALK_BOTTOM := 216.0 / WALK_LEFT := 14.0 / WALK_RIGHT 
 - 新增 `tools/taptap_preflight.py`：上架前自检（图标尺寸、截图数量与分辨率、包体、版本号、隐私文案、适龄字段），`--no-remote` 可离线跑。
 - 文档：新增 `COMP-REVIEW-2026-12-09.md`（12 款同类的高分/低分玩家原话 → 7 条模式 → 15 条备选项 + 4 条明确不做）；`ROADMAP-2026-12-09.md` 按手游优先重排为 P0 稳定 → P1 同伴/终局 → P2 内容 → P3 发行。
 
+**包与预检现状（收束时实测）**
+
+- `build/android/ResidualSignal-release.apk` 已用 4.7.2 + JDK17 重新导出并 apksigner 签名：**62.0MB / versionCode 1 / 0.1.0**，预检从「比最新提交旧」变为「比最新提交新」。
+- `tools/taptap_preflight.py --no-remote` 现在只剩**一条**别人代不了的 blocker：`仓库还没绑定 TapTap 游戏`。
+- 物料 7 项已就位（图标 + 6 张截图）；**仍缺 banner / cover / cover_vertical / library_hero / logo / video**——其中视频必须要真实录屏，尺寸口径要等拿到 appId 后读 `image_spec`，别按通用文档瞎猜。
+- 玩家脚本复跑 `PLAY_SUMMARY failures=0` / `PLAY_OK`，主流程在加振动后无回归。
+
 **这一轮没做的**（别以为是漏了）：声音、触控自定义、存档码、宽松模式、NPC 同伴——全部在 `COMP-REVIEW-2026-12-09.md` 的 B/C 组里排着，等 P0 收尾。
 
 ## 4. 后续路线（当前优先级：手游 P0 收尾 > 同伴与终局 > 九块内容）
