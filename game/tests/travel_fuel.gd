@@ -3,7 +3,7 @@ extends SceneTree
 ## 覆盖：开局 0 燃料 → 到加油站补给 +1 → 医院（需 1）解锁；旅程不扣燃料；
 ##       第二次到加油站到 2 → 军事基地（需 2）解锁；上限 3；RunState 落盘一致。
 ## 运行（要渲染，读走廊场景与旅行图）：
-##   .tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 \
+##   .tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 \
 ##     --script res://game/tests/travel_fuel.gd -- FUEL
 
 const SCENE: PackedScene = preload("res://game/scenes/corridor.tscn")

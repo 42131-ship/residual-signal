@@ -1,7 +1,7 @@
 extends SceneTree
 ## 场景切换门禁：出门 -> 结算 -> RunState 落盘 -> 重新加载场景后仍是新楼与新天数。
 ## 运行（要渲染）：
-##   .tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 \
+##   .tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 \
 ##     --script res://game/tests/scene_switch.gd -- SWITCH
 
 const SCENE: PackedScene = preload("res://game/scenes/corridor.tscn")

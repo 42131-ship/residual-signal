@@ -9,7 +9,7 @@
 
 ## 1. 一句话现状
 
-Godot 4.7 像素横版生存（384×216 设计空间 / 手机画布 555×256），Android 横屏优先、离线。
+Godot 4.7.2 像素横版生存（384×216 设计空间 / 手机画布 555×256），Android 横屏优先、离线。
 主线闭环、**51 条 Godot 门禁全绿**、48 条数据规则 `ERROR 0 · WARN 0`、TapTap CLI 已登录（developerId 489018）。
 **首发平台 = TapTap，形态以 Android 手游为主、PC 为辅**：商店物料已按此产出（`store/taptap/`），
 竞品口碑筛选与可落地备选项见 [`COMP-REVIEW-2026-12-09.md`](COMP-REVIEW-2026-12-09.md)。
@@ -82,7 +82,7 @@ const WALK_TOP := 128.0 / WALK_BOTTOM := 216.0 / WALK_LEFT := 14.0 / WALK_RIGHT 
    单声道 22050Hz/16bit，`AudioDirector` 负责左右 + 远近三档 + 楼层低通，设置页第三行可静音；门禁 `audio` / `audio-assets`。
    P0-5 的宽松模式与离线存档码已落地（`difficulty` / `save-code` 门禁）；
    P0-4 触控自定义也已落地（按键三档 + 摇杆跟随/固定，`touch-controls` 扩展）。
-   代码侧 P0 只剩 **P0-2 真机三局**、**P0-6 性能基线**（都要设备）与 **P0-7 双引擎口径**（门禁 4.7 / 导出 4.7.2）。
+   代码侧 P0 只剩 **P0-2 真机三局** 与 **P0-6 性能基线**（都要设备）。~~P0-7 双引擎口径~~ **已收掉**：门禁与导出统一 4.7.2，54 条全绿。
 2. **手机检查面板排版**（MOBILE-REVIEW P0-3）：仍是按 384×216 画的大框，555×256 下偏重。
 3. **镇定还只有一种来源**（香烟）。酒/止痛片/事件（看见尸体、队友死）都还没接；
    也没有戒断——`addiction` 状态已经有壳。
@@ -410,7 +410,7 @@ cmd /c "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe shell monkey -p com
 cmd /c "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe exec-out screencap -p > build\android\shot.png"
 
 # 门禁
-& '.tools\Godot_v4.7-stable_win64_console.exe' --headless --path . --script res://game/tests/touch_controls.gd
+& '.tools\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --script res://game/tests/touch_controls.gd
 python tools/validate.py ; python tools/selftest.py ; python tools/font_build.py --check
 powershell -NoProfile -File tools\run_gates.ps1
 ```

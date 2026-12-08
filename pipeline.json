@@ -25,21 +25,21 @@
     },
     {
       "name": "headless-import",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --import",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --import",
       "gate": "hard",
       "status": "ready",
       "note": "工程根 = 仓库根；.tools/design/logs 已 .gdignore"
     },
     {
       "name": "gd-compile-check",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --check-only --script res://game/runtime/main.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --check-only --script res://game/runtime/main.gd",
       "gate": "hard",
       "status": "ready",
       "note": "五个类逐个跑；2026-11-23 5/5 通过"
     },
     {
       "name": "smoke-30d",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/smoke.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/smoke.gd",
       "gate": "hard",
       "status": "ready",
       "note": "真引擎跑 30 天；SMOKE_OK 为通过"
@@ -74,126 +74,126 @@
     },
     {
       "name": "travel",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/travel.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/travel.gd",
       "gate": "hard",
       "status": "ready",
       "note": "五楼路线、一天一次外出、燃料门槛、夜间风险翻倍"
     },
     {
       "name": "endings",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/endings.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/endings.gd",
       "gate": "hard",
       "status": "ready",
       "note": "每模板 4 槽、未解锁不剧透、四结局判定与优先级"
     },
     {
       "name": "day-cycle",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/day_cycle.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/day_cycle.gd",
       "gate": "hard",
       "status": "ready",
       "note": "离场 +1 沉积 / 未离场 +2、体力恢复、30 天收束"
     },
     {
       "name": "corridor-exit",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_exit.gd -- CORRIDOR-EXIT",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_exit.gd -- CORRIDOR-EXIT",
       "gate": "hard",
       "status": "ready",
       "note": "走到尽头按 E 离场，结算面板与翻页（需渲染，不能加 --headless）"
     },
     {
       "name": "corridor-light",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_light.gd -- LIGHT",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_light.gd -- LIGHT",
       "gate": "hard",
       "status": "ready",
       "note": "手电光锥跟朝向：朝右=0rad、朝左=PI、灯位镜像（用户报过的可见 bug，需渲染）"
     },
     {
       "name": "main-menu",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/main_menu.gd -- MENU",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/main_menu.gd -- MENU",
       "gate": "hard",
       "status": "ready",
       "note": "主界面三项 + 结局栏四槽遮罩 + 新游戏保留解锁档案（需渲染）"
     },
     {
       "name": "travel-map",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/travel_map.gd -- MAP",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/travel_map.gd -- MAP",
       "gate": "hard",
       "status": "ready",
       "note": "2.5D 立体块几何/明度/深度排序 + 连线=邻接 + 可选集与灰显 + 楼位/细节/街道标注 + 当前楼闪烁角标（D8）"
     },
     {
       "name": "scene-switch",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/scene_switch.gd -- SWITCH",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/scene_switch.gd -- SWITCH",
       "gate": "hard",
       "status": "ready",
       "note": "出门 -> 结算 -> RunState 落盘 -> 重载后仍在新楼新天数（需渲染）"
     },
     {
       "name": "m2a-state",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/m2a_state.gd -- M2A",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/m2a_state.gd -- M2A",
       "gate": "hard",
       "status": "ready",
       "note": "物资真源=world_state，RunState 只做镜像；用药/结算后不漂移、0..1 夹取"
     },
     {
       "name": "m2a-noise",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/m2a_noise.gd -- NOISE",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/m2a_noise.gd -- NOISE",
       "gate": "hard",
       "status": "ready",
       "note": "噪声唯一出口：三段映射 a/b/c、走廊计数=世界缩放增量、邻接传染、0/负值忽略"
     },
     {
       "name": "ending-unlock",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/ending_unlock.gd -- ENDING",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/ending_unlock.gd -- ENDING",
       "gate": "hard",
       "status": "ready",
       "note": "结局判定 -> RunState 解锁 -> 落盘 -> 结局栏显示；条件不足不许乱记"
     },
     {
       "name": "m2a-actions",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/m2a_actions.gd -- ACTIONS",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/m2a_actions.gd -- ACTIONS",
       "gate": "hard",
       "status": "ready",
       "note": "D3：一天一次外出的真消耗与跨天恢复；同日第二次出发被拒且世界状态不动"
     },
     {
       "name": "menu-entry",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/menu_entry.gd -- MENU-ENTRY",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/menu_entry.gd -- MENU-ENTRY",
       "gate": "hard",
       "status": "ready",
       "note": "D14：主菜单继续/新游戏真的切到走廊场景，RunState 读到存档（需渲染）"
     },
     {
       "name": "travel-fuel",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/travel_fuel.gd -- FUEL",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/travel_fuel.gd -- FUEL",
       "gate": "hard",
       "status": "ready",
       "note": "D4：燃料是门槛不消耗；到加油站 +1（上限 3），医院/军事基地按访问次数解锁"
     },
     {
       "name": "down",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/down.gd -- DOWN",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/down.gd -- DOWN",
       "gate": "hard",
       "status": "ready",
       "note": "D9：体力归零触发一次「倒下」结算（沉积 -1、翻页、回学校、体力 0.3）；同日不重复"
     },
     {
       "name": "enemy-hearing",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/enemy_hearing.gd -- HEAR",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/enemy_hearing.gd -- HEAR",
       "gate": "hard",
       "status": "ready",
       "note": "D10：≥3 噪声把听程内感染体引向声源 2 秒；小声不惊动、听程外不理、看见优先"
     },
     {
       "name": "card-day",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/card_day.gd -- CARD",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/card_day.gd -- CARD",
       "gate": "hard",
       "status": "ready",
       "note": "D12：每天开始抽 1 张事件卡写 world_state；同日去重、RunState.world_vars 跨场景恢复"
     },
     {
       "name": "room-light",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/room_light.gd -- ROOM",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/room_light.gd -- ROOM",
       "gate": "hard",
       "status": "ready",
       "note": "D11：A/B/C 三区独立灯光档 + 平滑过渡；容器按区各一档、敌人只在 B/C"
@@ -214,224 +214,224 @@
     },
     {
       "name": "building-theme",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/building_theme.gd -- THEME",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/building_theme.gd -- THEME",
       "gate": "hard",
       "status": "ready",
       "note": "D7：五楼主题互异（tileset/色集/道具场景/标志物/环境亮度），按 RunState.building 切换（需渲染）"
     },
     {
       "name": "analytics",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/analytics.gd -- ANALYTICS",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/analytics.gd -- ANALYTICS",
       "gate": "hard",
       "status": "ready",
       "note": "TapDB 客户端直连离线门禁：注册表/必填字段/同意门控/失败重试 uuid 稳定/撤销清队列；MockTransport 不联网"
     },
     {
       "name": "animation",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/animation.gd -- QA",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/animation.gd -- QA",
       "gate": "hard",
       "status": "ready",
       "note": "2026-11-26 已还（D24）：改成真渲染后通过，转 ready"
     },
     {
       "name": "corridor-combat",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_combat.gd -- CORRIDOR-COMBAT",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_combat.gd -- CORRIDOR-COMBAT",
       "gate": "hard",
       "status": "ready",
       "note": "2026-11-26 已还（D24）：改成真渲染后通过，转 ready"
     },
     {
       "name": "corridor-doors",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_doors.gd -- CORRIDOR-DOOR",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_doors.gd -- CORRIDOR-DOOR",
       "gate": "hard",
       "status": "ready",
       "note": "2026-11-26 已还（D24）：改成真渲染后通过，转 ready"
     },
     {
       "name": "door-axis",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --fixed-fps 60 --path . --script res://game/tests/corridor_door_axis.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --fixed-fps 60 --path . --script res://game/tests/corridor_door_axis.gd",
       "gate": "hard",
       "status": "ready",
       "note": "2026-12-08 新增：7 个室内区块 + 5 栋楼共 22 扇门，每扇门在开关两态下扫竖轴 9 个 y 采样（128..216），并真按键走上缘/下缘两向穿越；含「站在门里关门」夹人检查"
     },
     {
       "name": "entity-registry",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/entity_registry.gd -- ENTITY",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/entity_registry.gd -- ENTITY",
       "gate": "hard",
       "status": "ready",
       "note": "W1：门/容器/道具/拓扑/敌人的稳定 ID（kind:template:local，不含下标）"
     },
     {
       "name": "corridor-inspect",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_inspect.gd -- CORRIDOR-INSPECT",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_inspect.gd -- CORRIDOR-INSPECT",
       "gate": "hard",
       "status": "ready",
       "note": "2026-11-26 已还（D24）：改成真渲染后通过，转 ready"
     },
     {
       "name": "corridor-inventory",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_inventory.gd -- CORRIDOR-INV",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_inventory.gd -- CORRIDOR-INV",
       "gate": "hard",
       "status": "ready",
       "note": "2026-11-26 已还（D24）：改成真渲染后通过，转 ready"
     },
     {
       "name": "corridor-loot",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_loot.gd -- CORRIDOR-LOOT",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_loot.gd -- CORRIDOR-LOOT",
       "gate": "hard",
       "status": "ready",
       "note": "2026-11-26 已还（D24）：改成真渲染后通过，转 ready"
     },
     {
       "name": "corridor-preview",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_preview.gd -- QA",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_preview.gd -- QA",
       "gate": "hard",
       "status": "ready",
       "note": "2026-11-26 已还（D24）：改成真渲染后通过，转 ready"
     },
     {
       "name": "corridor-status",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_status.gd -- QA",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_status.gd -- QA",
       "gate": "hard",
       "status": "ready",
       "note": "2026-11-26 已还（D24）：改成真渲染后通过，转 ready"
     },
     {
       "name": "display",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --script res://game/tests/display.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --script res://game/tests/display.gd",
       "gate": "hard",
       "status": "ready",
       "note": "数据门禁（脚本自带 --headless）"
     },
     {
       "name": "inventory",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/inventory.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/inventory.gd",
       "gate": "hard",
       "status": "ready",
       "note": "数据门禁（脚本自带 --headless）"
     },
     {
       "name": "loot",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/loot.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/loot.gd",
       "gate": "hard",
       "status": "ready",
       "note": "数据门禁（脚本自带 --headless）"
     },
     {
       "name": "replay-30d",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/replay_30d.gd -- QA",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/replay_30d.gd -- QA",
       "gate": "hard",
       "status": "ready",
       "note": "需渲染（截图/光照断言，不能加 --headless）"
     },
     {
       "name": "shell",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/shell.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/shell.gd",
       "gate": "hard",
       "status": "ready",
       "note": "数据门禁（脚本自带 --headless）"
     },
     {
       "name": "save-atomic",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/save_atomic.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/save_atomic.gd",
       "gate": "hard",
       "status": "ready",
       "note": "W1/D17：主档+备份+临时档原子写、自愈、v0/v1 -> v2 迁移"
     },
     {
       "name": "save-interrupt",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/save_interrupt.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/save_interrupt.gd",
       "gate": "hard",
       "status": "ready",
       "note": "W1：7 种断电相位 x 50 轮，零数据丢失"
     },
     {
       "name": "status",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/status.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/status.gd",
       "gate": "hard",
       "status": "ready",
       "note": "数据门禁（脚本自带 --headless）"
     },
     {
       "name": "touch-controls",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/touch_controls.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/touch_controls.gd",
       "gate": "hard",
       "status": "ready",
       "note": "手机触摸层：布局不越界不压 HUD / 安全区收得进 / 按住=动作状态 / 点按=合成事件 / 键码与 corridor.main_menu 的绑定一致。headless 可跑"
     },
     {
       "name": "traverse",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/traverse.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/traverse.gd",
       "gate": "hard",
       "status": "ready",
       "note": "2026-11-26 复测通过（TRAVERSE_OK）；此前 broken 是陈旧标记"
     },
     {
       "name": "tutorial",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/tutorial.gd",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/tutorial.gd",
       "gate": "hard",
       "status": "ready",
       "note": "首 10 分钟引导：三步顺序不可跳 / 键盘与触摸两套文案 / tutorial_step 存档往返与老档缺键 / corridor 三处 hook 已接。headless 可跑"
     },
     {
       "name": "campus-map",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/campus_map.gd -- CAMPUS",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/campus_map.gd -- CAMPUS",
       "gate": "hard",
       "status": "ready",
       "note": "学校模板的整张校园图（data/campus/school.json → 俯视渲染）：区块在画布内 / 楼有层数入口 / route 覆盖可玩区块 / 开场四拍顺序 / 敌人按区块分布 / 出图 design/previews/CAMPUS_school_map.png。要真渲染，不能加 --headless。"
     },
     {
       "name": "intro",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/intro.gd -- INTRO",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/intro.gd -- INTRO",
       "gate": "hard",
       "status": "ready",
       "note": "开场过场：新游戏领票 → 走廊播六拍（铃/鸟瞰/厕所/报警/聚焦/走出厕所）→ 最后一拍灯全灭并把角色往右推出厕所 → 交还控制权。断言：领票才播、六拍顺序、过场中锁输入、walkout 真位移、播完解锁且记住看过、没票不重播。要真渲染，出图 design/previews/INTRO_*.png。"
     },
     {
       "name": "san",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/san.gd -- SAN",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/san.gd -- SAN",
       "gate": "hard",
       "status": "ready",
       "note": "镇定（san）：同屏脚步与低体力磨镇定 → 阈值下屏幕晕眩 → 只能靠香烟补回来（无被动回复）。断言初始满值 / 脚步掉 / 无威胁不涨不跌 / 低体力掉 / 晕眩强度与归零 / 香烟补体力+镇定并消耗 / HUD 显示。要真渲染，出图 design/previews/SAN_dizzy.png。"
     },
     {
       "name": "region",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/region.gd -- REGION",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/region.gd -- REGION",
       "gate": "hard",
       "status": "ready",
       "note": "区块 = 房间（§4.1 第一刀）：走廊的敌人数量/落点/房间名/HUD 地名跟着 data/campus/school.json 的区块走。断言主楼 4 只 vs 角楼 3 只、落点不同、房间名不同、HUD 写区块名、两张截图有像素差。要真渲染，出图 design/previews/REGION_{main_building,corner_building}.png。"
     },
     {
       "name": "region-route",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/region_route.gd -- ROUTE",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/region_route.gd -- ROUTE",
       "gate": "hard",
       "status": "ready",
       "note": "区块门（§4.1 第三刀）：走廊尽头的「往里走」把玩家送到 route 上的下一块。断言 next 跟 route 一致 / 只有走到门口才亮提示 / 按 E 只发请求（门禁不换场景）/ 最后一块没有下一块 / 离场点比区块门更靠里 / 探索记录按进入顺序。要真渲染。"
     },
     {
       "name": "region-events",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/region_events.gd -- EVENTS",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/region_events.gd -- EVENTS",
       "gate": "hard",
       "status": "ready",
       "note": "区块一次性事件：看台器材堆给撬棍 / 传达室插门回镇定+推进一小时 / 食堂后厨噪声换吃的；每件只触发一次（再按无效）。断言道具有进背包、镇定真的涨、噪声真的升、面板出两行。要真渲染。"
     },
     {
       "name": "review-fixes",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/review_fixes.gd -- FIXES",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/review_fixes.gd -- FIXES",
       "gate": "hard",
       "status": "ready",
       "note": "真机评审后的三条修复：① 搜刮面板写「点任意处关闭」且触屏/鼠标点一下真的关（并解锁移动）；② B 段感染体只警告不咬人，玩家进 C 段后才致命；③ 开场过场有独立跳过提示节点。要真渲染。"
     },
     {
       "name": "run-state-v3",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/run_state_v3.gd -- RUNV3",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/run_state_v3.gd -- RUNV3",
       "gate": "hard",
       "status": "ready",
       "note": "一局状态内核：换区块重建场景后背包/装备/镇定/伤口/容器/门/敌人死亡/计数连续；存档重载完整；一次性事件只领一次；新游戏清空一局状态但保留结局档案；满背包搜索不吞物资；30 天完成标记随档恢复且不再结算；读档回到存档区块且不重播地名过场。要真渲染。"
     },
     {
       "name": "run-end-flow",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/run_end_flow.gd -- RUNEND",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/run_end_flow.gd -- RUNEND",
       "gate": "hard",
       "status": "ready",
       "note": "2026-12-08 新增：终局画面与跨天报告跨场景保留。把 current_scene 指向被测场景，走真机 change_scene_to_file 路径（其他门禁 root.add_child 测不到帧末换场景冲掉面板的问题）。断言跨天报告随存档往返、换场景后新实例补弹结算面板、空报告不弹（反向用例）、第 30 天切终局画面且现场显示孤狼结局、两个出口（回主界面 / 再来一局）与状态清理。要真渲染。"
@@ -445,21 +445,21 @@
     },
     {
       "name": "audio",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/audio.gd -- AUDIO",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/audio.gd -- AUDIO",
       "gate": "hard",
       "status": "ready",
       "note": "P0-3/OPT-03：方位（左 -1 / 正前 0 / 右 +1，身体音不偏）、距离三档 near>mid>far、楼层低通 level>up>down、静音开关落盘。"
     },
     {
       "name": "assist",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/assist.gd -- ASSIST",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/assist.gd -- ASSIST",
       "gate": "hard",
       "status": "ready",
       "note": "P0-5/OPT-07：宽松模式两套参数（无敌帧 0.7→1.0s、攻击冷却 1.2→1.7s、追击速度 ×0.85），默认关闭、落盘、伤害与血量不变。"
     },
     {
       "name": "save-code",
-      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/save_code.gd -- SAVECODE",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/save_code.gd -- SAVECODE",
       "gate": "hard",
       "status": "ready",
       "note": "P0-5/OPT-06：离线存档码编解码往返（含中文/大存档）、换行空格耐受、截断/改位/前缀错/非存档 JSON 一律 CRC32 拒收。"

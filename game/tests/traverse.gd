@@ -1,6 +1,6 @@
 extends SceneTree
 ## 可达性门禁：只用 WASD/方向键（不瞬移），验证玩家能走遍可走地面带的四个角与中心。
-## 运行：.tools/Godot_v4.7-stable_win64_console.exe --headless --path . \
+## 运行：.tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . \
 ##         --script res://game/tests/traverse.gd
 ## 通过输出一行 `TRAVERSE_OK ...`。
 

@@ -2,7 +2,7 @@ extends SceneTree
 ## 旅行图原型门禁：五块都在视口内、每块三面、顶面比正面亮、正面比侧面亮、
 ## 连线与 TravelService 邻接一致且去重。
 ## 运行（要渲染）：
-##   .tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 \
+##   .tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 \
 ##     --script res://game/tests/travel_map.gd -- MAP
 
 const SCENE: PackedScene = preload("res://game/scenes/travel_map.tscn")

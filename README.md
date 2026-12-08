@@ -2,7 +2,7 @@
 
 横版 2D 生存恐怖原型。原生分辨率 **384×216**（×5 = 1920×1080），16px 栅格，最近邻缩放，32 色调色板按角色分配。
 
-Godot **4.7**（GL Compatibility 渲染器）+ GDScript；数据与资产管线是 Python。
+Godot **4.7.2**（GL Compatibility 渲染器）+ GDScript；数据与资产管线是 Python。门禁与导出同一引擎口径。
 
 > **当前状态（2026-12-09）**：两端都能出包 —— Windows exe + Android APK（arm64，release 已签名），
 > **真机跑过整套流程**（`2602BRT18C` / Android 17 / 2772×1280，修掉「按住方向键不动」P0）。
@@ -31,15 +31,15 @@ Godot **4.7**（GL Compatibility 渲染器）+ GDScript；数据与资产管线�
 ## 快速开始
 
 ```powershell
-# 1) 引擎：把 Godot 4.7 放到仓库根的 .tools/（该目录不入库）
-#    .tools/Godot_v4.7-stable_win64.exe
-#    .tools/Godot_v4.7-stable_win64_console.exe
+# 1) 引擎：把 Godot 4.7.2 放到仓库根的 .tools/（该目录不入库）
+#    .tools/Godot_v4.7.2-stable_win64.exe
+#    .tools/Godot_v4.7.2-stable_win64_console.exe
 
 # 2) 导入资源（首次或新增 PNG 之后必须先跑，否则报 No loader found）
-.tools/Godot_v4.7-stable_win64_console.exe --headless --path . --import
+.tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 
 # 3) 打开工程
-.tools/Godot_v4.7-stable_win64.exe --path .
+.tools/Godot_v4.7.2-stable_win64.exe --path .
 ```
 
 主场景是 `game/scenes/main_menu.tscn`（`新游戏` / `继续` 都会切到 `game/scenes/corridor.tscn`）。走廊分成 **A 区 / B 区 / C 区** 三个房间区块（带可开关/上锁的门）；
@@ -108,7 +108,7 @@ python tools/font_build.py --check
 python tools/build_loot_doc.py
 
 # Godot 侧
-$G = ".tools/Godot_v4.7-stable_win64_console.exe"
+$G = ".tools/Godot_v4.7.2-stable_win64_console.exe"
 & $G --headless --path . --check-only --script res://game/scenes/corridor.gd
 & $G --headless --path . --script res://game/tests/smoke.gd
 & $G --headless --path . --script res://game/tests/replay_30d.gd
@@ -170,8 +170,8 @@ python tools/theme_build.py
 > $env:JAVA_HOME = 'D:\Downloads\残余信号\.tools\jdk17\jdk-17.0.21.1+2'
 > & .tools\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 > & .tools\Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-debug "Android" 'build/android/ResidualSignal-debug.apk'
-> # 触摸层门禁（headless，用 4.7 跑，保持既有基线）
-> & .tools\Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/touch_controls.gd
+> # 触摸层门禁（headless，与导出共用 4.7.2）
+> & .tools\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/touch_controls.gd
 > ```
 
 ---

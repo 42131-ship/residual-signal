@@ -1,6 +1,6 @@
 extends SceneTree
 ## 手机触摸层门禁 + 本轮验收 A/B/C（2026-11-26 v2 重排）。headless 可跑：
-##   .tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/touch_controls.gd
+##   .tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/touch_controls.gd
 ## 通过输出 `TOUCH_OK ...` 与 `TOUCH_ACCEPT A=... B=... C=...`。
 ##
 ## 注入的真机指标取 `2602BRT18C`：画布 555×256、窗口 2772×1280、520dpi。

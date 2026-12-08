@@ -1,6 +1,6 @@
 extends SceneTree
 ## 出行层门禁：五栋楼、路线对称、一天一次、燃料门槛、夜里风险翻倍。
-## 运行：.tools/Godot_v4.7-stable_win64_console.exe --headless --path . \
+## 运行：.tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . \
 ##         --script res://game/tests/travel.gd
 
 var _failures: Array[String] = []

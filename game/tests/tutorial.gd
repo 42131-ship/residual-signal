@@ -1,6 +1,6 @@
 extends SceneTree
 ## 首 10 分钟引导门禁（2026-11-26，P0-4）。headless 可跑：
-##   .tools/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://game/tests/tutorial.gd
+##   .tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://game/tests/tutorial.gd
 ## 通过输出一行 `TUTORIAL_OK ...`。
 ##
 ## 守的契约：

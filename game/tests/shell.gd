@@ -1,6 +1,6 @@
 extends SceneTree
 ## GameShell 最小闭环门禁：load → new_game → 一次行动 → 存读 → 摘要。
-## 运行：.tools/Godot_v4.7-stable_win64_console.exe --headless --path . \
+## 运行：.tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . \
 ##         --script res://game/tests/shell.gd
 ## 通过输出一行 `SHELL_OK ...`。
 

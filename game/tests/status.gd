@@ -1,6 +1,6 @@
 extends SceneTree
 ## 状态系统门禁：伤口/感染/中毒/成瘾 的阶段、推进、消退、倍率与用药。
-## 运行：.tools/Godot_v4.7-stable_win64_console.exe --headless --path . \
+## 运行：.tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . \
 ##         --script res://game/tests/status.gd
 ## 通过输出一行 `STATUS_OK ...`。
 
