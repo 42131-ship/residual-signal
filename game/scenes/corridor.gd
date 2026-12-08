@@ -190,6 +190,8 @@ var _search_required := 0.0
 var _search_ui_root: Node2D
 ## ②-3：搜索的噪声代价。每 0.5s 记 1 点（翻完一个柜子 ≈ 3 点），不是每帧刷。
 var _search_noise_acc := 0.0
+## P0-3：自己的脚步节拍（走路 / 疾跑）。蹲下不置声 —— 这是「潜行是一条真实路线」的听觉契约。
+var _step_acc := 0.0
 ## ②-1：起手就按着的那根手指不算「想走」——按下搜索前一直在走是常态，
 ## 必须等它松开一次再按才算打断，否则手机上「边走边按搜」会立刻自己取消。
 var _search_move_ignored: Array[StringName] = []
@@ -368,6 +370,12 @@ func _ready() -> void:
 	_light_zone = ROOM_LIGHT_LEVELS[_current_room_index()] * _theme_ambient
 	# 手机：触摸层 + 生命周期；桌面返回 null，行为与之前完全一致（design/MOBILE.md）。
 	_mobile = MobileSupport.attach(self)
+	# P0-3：声音定位层。headless / 门禁只记账不出声；真机才建播放池。
+	# 进楼先给一次房间底噪（单次长音，不是 loop —— DEC-audio 明确不做环境循环层）。
+	AudioDirector.attach(self)
+	if _player != null:
+		AudioDirector.play("ambience.room_tone", _player.global_position + Vector2(64, 0),
+			_player.global_position)
 	# 触屏层先吃到触摸事件，所以「点任意处关闭面板」得由它发信号回来。
 	if _mobile != null and not _mobile.panel_dismissed.is_connected(_close_inspection):
 		_mobile.panel_dismissed.connect(_close_inspection)
@@ -419,6 +427,11 @@ func _maybe_wake_threat() -> void:
 	_threat_woken = true
 	_toast_combat("走廊深处传来拖拽声")
 	MobileSupport.haptic("medium")
+	# P0-3：嘶吼是「威胁方向」的一半 —— 用最近那只的实际位置，
+	# 左右远近都由 AudioDirector 算，玩家先听见再看。
+	var growler := _nearest_enemy()
+	if growler != null and _player != null:
+		AudioDirector.play("threat.snarl", growler.global_position, _player.global_position)
 	_emit_noise(3)
 
 
@@ -1229,6 +1242,11 @@ func _toggle_door(index: int) -> void:
 	if not toast.is_empty():
 		_door_toast(toast)
 	MobileSupport.haptic("light")
+	# P0-3：开门声落在门轴上，不是玩家脚下 —— 玩家能听出「哪扇门在响」。
+	if _player != null:
+		AudioDirector.play("noise.door_creak",
+			Vector2(float(door.get("center_x", _player.global_position.x)), DOOR_ANCHOR_Y),
+			_player.global_position)
 	# v3：门状态属于一局状态，换区块回来不能重置。
 	_persist_run()
 
@@ -1800,6 +1818,10 @@ func _finish_search() -> void:
 	_refresh_search_progress()
 	_search_container(id)
 	MobileSupport.haptic("light")
+	# P0-3：翻找声跟着柜子走（搜索会被听见，这是「搜刮是计时器」的听觉证据）。
+	if _player != null:
+		var spot := _player.global_position + Vector2(_player.facing_x * 12.0, 0)
+		AudioDirector.play("noise.search_rummage", spot, _player.global_position)
 	# P0-4：搜过一个柜子 = 第二步引导完成
 	_tutorial_advance(_tutorial.note_search() if _tutorial != null else false)
 	# 搜索要花时间：这段时间里伤口在流血、感染在恶化。
@@ -2623,6 +2645,8 @@ func _on_enemy_attacked(damage: int, source: Enemy = null) -> void:
 	_player_hurt_t = 0.22
 	_show_hurt_dir(source)
 	MobileSupport.haptic("heavy")
+	# P0-3：受击音不带方位（pan=false）—— 方向由屏幕边缘箭头给，声音只负责「挨了一下」。
+	AudioDirector.play("feedback.death_hit", Vector2.INF, _player.global_position if _player != null else Vector2.ZERO)
 	_toast_combat("你被感染体抓伤了（伤口 %d）" % stage)
 	_refresh_hud_stats()
 
@@ -3311,10 +3335,30 @@ func _update_player_anim(delta: float) -> void:
 		anim_time = _attack_anim_t
 	elif absf(_player.velocity.x) + absf(_player.velocity.y) > 1.0:
 		anim_id = "walk"
+		_tick_footstep(delta)
+	else:
+		_step_acc = 0.0
 	_player_anim_id = anim_id
 	var frame := CharAnim.frame_at("player", anim_id, anim_time)
 	sprite.texture = CharAnim.frame_texture("player", frame)
 	sprite.flip_h = _player.facing_x < 0.0
+
+
+## P0-3：脚步节拍。速度和节拍必须对得上 —— 疾跑更密（噪声代价），
+## 蹲下（12px/s）完全不置声，玩家能靠「不出声」换一条路线。
+func _tick_footstep(delta: float) -> void:
+	if _player == null:
+		return
+	var speed := _player.velocity.length()
+	if speed < 18.0:
+		_step_acc = 0.0
+		return
+	_step_acc += delta
+	var interval := 0.30 if speed >= 34.0 else 0.42
+	if _step_acc < interval:
+		return
+	_step_acc = 0.0
+	AudioDirector.play("feedback.footstep_player", Vector2.INF, _player.global_position)
 
 
 ## 命中反馈：顿帧（短暂冻结）+ 受击者闪白 + 1px 抖屏。

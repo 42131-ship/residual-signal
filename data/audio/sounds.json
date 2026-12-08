@@ -1,6 +1,6 @@
 {
   "schema": "sounds.v1",
-  "note": "DEC-20261122-audio：7 人日全押在「声音定位」。无音乐、无环境循环层。声音是唯一的导航系统。",
+  "note": "DEC-20261122-audio：7 人日全押在「声音定位」。无音乐、无环境循环层。声音是唯一的导航系统。P0-3 已交付 6 个真资产：脚步 / 嘶吼 / 开门 / 搜索 / 受击 / 房间底噪，均由 tools/audio_build.py 合成，单声道 22050Hz 16bit。",
   "policy": {
     "no_music": true,
     "no_ambience_loop": true,
@@ -12,13 +12,15 @@
   },
   "events": [
     {"event": "noise.door_creak", "asset_key": "sfx_door_creak_01", "category": "direction_cue",
-     "pan": true, "elevation": "level", "distance_tier": "near", "lexicon_ref": "door_creak_02", "status": "planned"},
+     "pan": true, "elevation": "level", "distance_tier": "near", "lexicon_ref": "door_creak_02",
+     "file": "art/generated_candidates/audio/sfx_door_01.wav", "status": "ready"},
     {"event": "noise.glass_break", "asset_key": "sfx_glass_break_01", "category": "direction_cue",
      "pan": true, "elevation": "level", "distance_tier": "mid", "lexicon_ref": "glass_break_01", "status": "planned"},
     {"event": "noise.chair_scrape", "asset_key": "sfx_chair_scrape_01", "category": "direction_cue",
      "pan": true, "elevation": "level", "distance_tier": "near", "lexicon_ref": "chair_scrape_01", "status": "planned"},
     {"event": "noise.footsteps_upstairs", "asset_key": "sfx_footsteps_hall_01", "category": "direction_cue",
-     "pan": true, "elevation": "up", "distance_tier": "mid", "lexicon_ref": "footsteps_hall_01", "status": "planned"},
+     "pan": true, "elevation": "up", "distance_tier": "mid", "lexicon_ref": "footsteps_hall_01",
+     "file": "art/generated_candidates/audio/sfx_footstep_01.wav", "status": "ready"},
     {"event": "noise.footsteps_below", "asset_key": "sfx_footsteps_below_01", "category": "direction_cue",
      "pan": true, "elevation": "down", "distance_tier": "mid", "status": "planned"},
     {"event": "noise.gunshot", "asset_key": "sfx_gunshot_loud_01", "category": "direction_cue",
@@ -40,7 +42,8 @@
     {"event": "feedback.breath_panic", "asset_key": "sfx_breath_01", "category": "body",
      "pan": false, "elevation": "level", "distance_tier": "near", "status": "planned"},
     {"event": "feedback.death_hit", "asset_key": "sfx_death_hit_01", "category": "body",
-     "pan": false, "elevation": "level", "distance_tier": "near", "status": "planned"},
+     "pan": false, "elevation": "level", "distance_tier": "near",
+     "file": "art/generated_candidates/audio/sfx_hit_01.wav", "status": "ready"},
     {"event": "feedback.empty_chamber", "asset_key": "sfx_empty_chamber_01", "category": "body",
      "pan": false, "elevation": "level", "distance_tier": "near", "status": "planned"},
     {"event": "feedback.lock_engage", "asset_key": "sfx_lock_01", "category": "world_object",
@@ -50,6 +53,18 @@
     {"event": "ui.journal_pen", "asset_key": "sfx_pen_01", "category": "ui",
      "pan": false, "elevation": "level", "distance_tier": "near", "status": "planned"},
     {"event": "ui.freq_static", "asset_key": "sfx_freq_static_01", "category": "direction_cue",
-     "pan": true, "elevation": "level", "distance_tier": "mid", "status": "planned"}
+     "pan": true, "elevation": "level", "distance_tier": "mid", "status": "planned"},
+    {"event": "threat.snarl", "asset_key": "sfx_snarl_01", "category": "direction_cue",
+     "pan": true, "elevation": "level", "distance_tier": "near",
+     "file": "art/generated_candidates/audio/sfx_snarl_01.wav", "status": "ready"},
+    {"event": "noise.search_rummage", "asset_key": "sfx_search_01", "category": "direction_cue",
+     "pan": true, "elevation": "level", "distance_tier": "near",
+     "file": "art/generated_candidates/audio/sfx_search_01.wav", "status": "ready"},
+    {"event": "ambience.room_tone", "asset_key": "sfx_ambient_01", "category": "world_object",
+     "pan": true, "elevation": "level", "distance_tier": "mid",
+     "file": "art/generated_candidates/audio/sfx_ambient_01.wav", "status": "ready"},
+    {"event": "feedback.footstep_player", "asset_key": "sfx_footstep_01", "category": "body",
+     "pan": false, "elevation": "level", "distance_tier": "near",
+     "file": "art/generated_candidates/audio/sfx_footstep_01.wav", "status": "ready"}
   ]
 }

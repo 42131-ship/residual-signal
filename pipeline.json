@@ -435,6 +435,20 @@
       "gate": "hard",
       "status": "ready",
       "note": "2026-12-08 新增：终局画面与跨天报告跨场景保留。把 current_scene 指向被测场景，走真机 change_scene_to_file 路径（其他门禁 root.add_child 测不到帧末换场景冲掉面板的问题）。断言跨天报告随存档往返、换场景后新实例补弹结算面板、空报告不弹（反向用例）、第 30 天切终局画面且现场显示孤狼结局、两个出口（回主界面 / 再来一局）与状态清理。要真渲染。"
+    },
+    {
+      "name": "audio-assets",
+      "cmd": "python tools/audio_build.py --check",
+      "gate": "hard",
+      "status": "ready",
+      "note": "P0-3/OPT-03：6 个定位音效在位，单声道 / 22050Hz / 16bit。双声道会被引擎当立体声，pan 直接失效。"
+    },
+    {
+      "name": "audio",
+      "cmd": ".tools/Godot_v4.7-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/audio.gd -- AUDIO",
+      "gate": "hard",
+      "status": "ready",
+      "note": "P0-3/OPT-03：方位（左 -1 / 正前 0 / 右 +1，身体音不偏）、距离三档 near>mid>far、楼层低通 level>up>down、静音开关落盘。"
     }
   ],
   "forbidden": [
