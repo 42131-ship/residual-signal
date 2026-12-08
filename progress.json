@@ -60,7 +60,7 @@
     "android_arm64_build": {
       "status": "partial",
       "pct": 70,
-      "evidence": "本机可复现出包 + 真机装包运行（2026-11-26）：Godot 4.7.2 + 模板 + JDK17 + SDK build-tools 36.0.0；设备 2602BRT18C / Android 17 / 1280x2772@520dpi；ResidualSignal-debug.apk 49.2MB 装机启动成功。注意 MIUI 每次 USB 安装要在手机上点「允许」，空间不足会 INSTALL_FAILED_USER_RESTRICTED"
+      "evidence": "本机可复现出包 + 真机装包运行（2026-11-26）：Godot 4.7.2 + 模板 + JDK17 + SDK build-tools 36.0.0；设备 2602BRT18C / Android 17 / 1280x2772@520dpi；ResidualSignal-debug.apk 49.2MB 装机启动成功。**2026-12-09**：release 包按本轮四项增量重新导出并签名（47.7MB / versionCode 1 / 0.1.0，证书 CN=starxin），预检只剩「绑定 TapTap」一条人工 blocker；该包尚未真机复测。注意 MIUI 每次 USB 安装要在手机上点「允许」，空间不足会 INSTALL_FAILED_USER_RESTRICTED"
     },
     "settings_privacy_audio": {
       "status": "partial",
