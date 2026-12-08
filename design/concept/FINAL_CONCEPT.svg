@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
+  <title id="title">残余信号 · 最终概念设计</title>
+  <desc id="desc">384x216 像素生存恐怖的核心画面、三条支柱、核心循环、关键数字与阶段路线图。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070d14"/>
+      <stop offset="1" stop-color="#0b151f"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f1b27"/>
+      <stop offset="1" stop-color="#0b131c"/>
+    </linearGradient>
+    <radialGradient id="vignette" cx="50%" cy="48%" r="62%">
+      <stop offset="0.55" stop-color="#050a0f" stop-opacity="0"/>
+      <stop offset="1" stop-color="#050a0f" stop-opacity="0.86"/>
+    </radialGradient>
+    <linearGradient id="cone" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b0702e" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#b0702e" stop-opacity="0.02"/>
+    </linearGradient>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="#1b2b3a" stroke-width="1" opacity="0.45"/>
+    </pattern>
+    <clipPath id="sceneClip">
+      <rect x="0" y="0" width="384" height="216"/>
+    </clipPath>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1120" fill="url(#bg)"/>
+  <rect width="1600" height="1120" fill="url(#grid)" opacity="0.35"/>
+
+  <!-- header -->
+  <text x="60" y="86" fill="#f6f6f0" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="46" font-weight="700" letter-spacing="2">残余信号</text>
+  <text x="60" y="118" fill="#9fb2bd" font-family="'JetBrains Mono',Consolas,monospace" font-size="16" letter-spacing="6">RESIDUAL SIGNAL · FINAL CONCEPT</text>
+  <text x="1540" y="78" text-anchor="end" fill="#9fb2bd" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="16">2026-12-09 · v0.7 基线</text>
+  <text x="1540" y="106" text-anchor="end" fill="#4fbfae" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="15">51/51 门禁 · 63 步流水线 · 59%</text>
+  <line x1="60" y1="142" x2="1540" y2="142" stroke="#24384a" stroke-width="1"/>
+
+  <!-- left: final frame mock -->
+  <text x="60" y="178" fill="#9fb2bd" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="15" letter-spacing="2">最终画面 · 384×216 原生，×5 整数放大</text>
+  <rect x="58" y="188" width="964" height="544" fill="#050a0f" stroke="#354b60" stroke-width="1"/>
+  <g transform="translate(60,190) scale(2.5)" clip-path="url(#sceneClip)">
+    <rect width="384" height="216" fill="#050a0f"/>
+    <!-- wall / floor -->
+    <rect x="0" y="0" width="384" height="128" fill="#111a26"/>
+    <rect x="0" y="128" width="384" height="88" fill="#182430"/>
+    <g stroke="#223446" stroke-width="1" opacity="0.7">
+      <path d="M0 16H384M0 32H384M0 48H384M0 64H384M0 80H384M0 96H384M0 112H384"/>
+      <path d="M32 0V128M64 0V128M96 0V128M128 0V128M160 0V128M192 0V128M224 0V128M256 0V128M288 0V128M320 0V128M352 0V128"/>
+      <path d="M0 144H384M0 160H384M0 176H384M0 192H384M0 208H384"/>
+      <path d="M32 128V216M64 128V216M96 128V216M128 128V216M160 128V216M192 128V216M224 128V216M256 128V216M288 128V216M320 128V216M352 128V216"/>
+    </g>
+    <!-- lockers -->
+    <rect x="64" y="64" width="48" height="64" fill="#243647"/>
+    <g stroke="#354b60" stroke-width="1">
+      <path d="M64 80H112M64 96H112M64 112H112"/>
+      <path d="M80 64V128M96 64V128"/>
+    </g>
+    <rect x="68" y="72" width="3" height="3" fill="#b0702e"/>
+    <rect x="84" y="88" width="3" height="3" fill="#b0702e"/>
+    <rect x="100" y="104" width="3" height="3" fill="#b0702e"/>
+    <!-- window -->
+    <rect x="280" y="40" width="48" height="48" fill="#142834"/>
+    <rect x="284" y="44" width="40" height="40" fill="#1e3a48"/>
+    <g stroke="#0b1119" stroke-width="2">
+      <path d="M304 40V88M280 64H328"/>
+    </g>
+    <path d="M288 48L302 62M310 52L296 72M316 58L306 78" stroke="#0b1119" stroke-width="1" opacity="0.9"/>
+    <!-- partitions / doors -->
+    <rect x="176" y="64" width="16" height="64" fill="#2b3b4a"/>
+    <rect x="176" y="80" width="32" height="136" fill="#0b1119" opacity="0.55"/>
+    <rect x="176" y="208" width="32" height="2" fill="#354b60"/>
+    <rect x="320" y="64" width="16" height="64" fill="#2b3b4a"/>
+    <rect x="320" y="80" width="32" height="136" fill="#0b1119" opacity="0.55"/>
+    <rect x="320" y="208" width="32" height="2" fill="#354b60"/>
+    <!-- zone labels -->
+    <text x="24" y="20" fill="#354b60" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="9" letter-spacing="1">A 区</text>
+    <text x="200" y="20" fill="#354b60" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="9" letter-spacing="1">B 区</text>
+    <text x="336" y="20" fill="#354b60" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="9" letter-spacing="1">C 区</text>
+    <!-- flashlight cone -->
+    <polygon points="120,150 384,96 384,204" fill="url(#cone)"/>
+    <polygon points="120,150 384,122 384,178" fill="#b0702e" opacity="0.06"/>
+    <!-- player -->
+    <g>
+      <rect x="96" y="136" width="32" height="40" fill="#2c3440"/>
+      <rect x="100" y="128" width="24" height="12" fill="#8a6a58"/>
+      <rect x="102" y="124" width="20" height="6" fill="#1b2330"/>
+      <rect x="108" y="130" width="3" height="3" fill="#0b1119"/>
+      <rect x="116" y="130" width="3" height="3" fill="#0b1119"/>
+      <rect x="98" y="176" width="10" height="8" fill="#1b2330"/>
+      <rect x="116" y="176" width="10" height="8" fill="#1b2330"/>
+      <rect x="112" y="144" width="18" height="4" fill="#b0702e"/>
+    </g>
+    <!-- infected -->
+    <g>
+      <rect x="272" y="140" width="28" height="36" fill="#5c605a"/>
+      <rect x="276" y="132" width="20" height="10" fill="#6a6e68"/>
+      <rect x="278" y="134" width="3" height="3" fill="#0b1119"/>
+      <rect x="286" y="134" width="3" height="3" fill="#0b1119"/>
+      <rect x="274" y="176" width="9" height="8" fill="#3a3e3a"/>
+      <rect x="290" y="176" width="9" height="8" fill="#3a3e3a"/>
+    </g>
+    <g>
+      <rect x="338" y="140" width="28" height="36" fill="#5c605a"/>
+      <rect x="342" y="132" width="20" height="10" fill="#6a6e68"/>
+      <rect x="344" y="134" width="3" height="3" fill="#0b1119"/>
+      <rect x="352" y="134" width="3" height="3" fill="#0b1119"/>
+      <rect x="340" y="176" width="9" height="8" fill="#3a3e3a"/>
+      <rect x="356" y="176" width="9" height="8" fill="#3a3e3a"/>
+    </g>
+    <!-- HUD -->
+    <text x="8" y="12" fill="#f6f6f0" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="7">DAY 12 · 学校 · 主教学楼 · 体力 62 · 镇定 74 · 撬棍 耐久 5 · 伤口2</text>
+    <rect x="8" y="186" width="108" height="16" fill="#0b1119" stroke="#354b60" stroke-width="1"/>
+    <text x="12" y="197" fill="#f6f6f0" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="7">按住 E 搜索储物柜</text>
+    <rect x="8" y="204" width="80" height="4" fill="#0b1119"/>
+    <rect x="9" y="205" width="37" height="2" fill="#9fb2bd"/>
+    <text x="96" y="208" fill="#9fb2bd" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="6">搜索中 46%</text>
+    <text x="238" y="208" fill="#9fb2bd" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="6">按 E 往里走 · 西副楼</text>
+    <!-- hit direction cue -->
+    <polygon points="376,96 384,104 376,112" fill="#d84838" opacity="0.95"/>
+    <!-- vignette -->
+    <rect width="384" height="216" fill="url(#vignette)"/>
+  </g>
+  <rect x="58" y="188" width="964" height="544" fill="none" stroke="#354b60" stroke-width="1"/>
+
+  <!-- legend -->
+  <g font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="14" fill="#9fb2bd">
+    <circle cx="66" cy="756" r="4" fill="#4fbfae"/><text x="78" y="761">A 区 · 安全柜（第一次搜刮）</text>
+    <circle cx="300" cy="756" r="4" fill="#b0702e"/><text x="312" y="761">B 区 · 只警告，不咬人</text>
+    <circle cx="520" cy="756" r="4" fill="#d84838"/><text x="532" y="761">C 区 · 致命，两只感染体</text>
+    <circle cx="748" cy="756" r="4" fill="#9fb2bd"/><text x="760" y="761">区块门 → 西副楼 / 出口 → 旅行图</text>
+  </g>
+
+  <!-- right: pillars -->
+  <rect x="1050" y="176" width="490" height="270" rx="2" fill="url(#panel)" stroke="#24384a" stroke-width="1"/>
+  <text x="1074" y="208" fill="#4fbfae" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="14" letter-spacing="2">三条支柱 · 不可妥协</text>
+  <g font-family="'Noto Sans SC','Microsoft YaHei',sans-serif">
+    <text x="1074" y="244" fill="#f6f6f0" font-size="19" font-weight="700">01 每次外出都是预算</text>
+    <text x="1074" y="268" fill="#9fb2bd" font-size="14">体力、噪声、物资三本账互相挤压；多搜一个柜子可能就回不去。</text>
+    <text x="1074" y="304" fill="#f6f6f0" font-size="19" font-weight="700">02 搜刮是计时器，不是奖励</text>
+    <text x="1074" y="328" fill="#9fb2bd" font-size="14">搜索会被打断；剧情容器搜过一次永久为空，不做“按一下就到账”。</text>
+    <text x="1074" y="364" fill="#f6f6f0" font-size="19" font-weight="700">03 声音是地图</text>
+    <text x="1074" y="388" fill="#9fb2bd" font-size="14">≥3 噪声把敌人引向声源；疾跑、近战、枪声各有代价，潜行是真的。</text>
+    <text x="1074" y="424" fill="#635e57" font-size="12">违反任意一条，机制回炉，不靠文案解释。</text>
+  </g>
+
+  <!-- right: core loop -->
+  <rect x="1050" y="462" width="490" height="250" rx="2" fill="url(#panel)" stroke="#24384a" stroke-width="1"/>
+  <text x="1074" y="492" fill="#4fbfae" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="14" letter-spacing="2">核心循环 · 一天 5–10 分钟</text>
+  <g font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="13" fill="#f6f6f0">
+    <rect x="1074" y="512" width="132" height="34" fill="#152535" stroke="#354b60" stroke-width="1"/>
+    <text x="1140" y="534" text-anchor="middle">探索走廊</text>
+    <rect x="1218" y="512" width="132" height="34" fill="#152535" stroke="#354b60" stroke-width="1"/>
+    <text x="1284" y="534" text-anchor="middle">搜刮容器</text>
+    <rect x="1362" y="512" width="132" height="34" fill="#152535" stroke="#354b60" stroke-width="1"/>
+    <text x="1428" y="534" text-anchor="middle">遭遇 / 绕开</text>
+    <path d="M1206 529H1216M1350 529H1360" stroke="#4fbfae" stroke-width="1.5"/>
+    <rect x="1362" y="566" width="132" height="34" fill="#152535" stroke="#354b60" stroke-width="1"/>
+    <text x="1428" y="588" text-anchor="middle">出口选楼</text>
+    <rect x="1218" y="566" width="132" height="34" fill="#152535" stroke="#354b60" stroke-width="1"/>
+    <text x="1284" y="588" text-anchor="middle">跨天结算</text>
+    <rect x="1074" y="566" width="132" height="34" fill="#152535" stroke="#354b60" stroke-width="1"/>
+    <text x="1140" y="588" text-anchor="middle">事件卡</text>
+    <path d="M1428 546V564M1284 566V546" stroke="#4fbfae" stroke-width="1.5"/>
+    <path d="M1350 583H1360M1206 583H1216" stroke="#4fbfae" stroke-width="1.5"/>
+    <path d="M1140 600V620H1428V600" fill="none" stroke="#b0702e" stroke-width="1.2" stroke-dasharray="4 4"/>
+    <text x="1284" y="638" text-anchor="middle" fill="#b0702e" font-size="12">30 天后收束 · 结局判定</text>
+  </g>
+
+  <!-- right: numbers -->
+  <rect x="1050" y="728" width="490" height="170" rx="2" fill="url(#panel)" stroke="#24384a" stroke-width="1"/>
+  <text x="1074" y="758" fill="#4fbfae" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="14" letter-spacing="2">关键数字 · 基线</text>
+  <g font-family="'JetBrains Mono',Consolas,monospace" font-size="20" fill="#f6f6f0">
+    <text x="1074" y="792">384×216</text><text x="1266" y="792">32 色</text><text x="1458" y="792">30 天</text>
+    <text x="1074" y="826">5 栋楼</text><text x="1266" y="826">107 件</text><text x="1458" y="826">18 张卡</text>
+    <text x="1074" y="860">4→6 结局</text><text x="1266" y="860">51 门禁</text><text x="1458" y="860">59%</text>
+  </g>
+  <g font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="11" fill="#635e57">
+    <text x="1074" y="808">原生分辨率</text><text x="1266" y="808">调色板</text><text x="1458" y="808">一局长线</text>
+    <text x="1074" y="842">主题</text><text x="1266" y="842">物品</text><text x="1458" y="842">事件卡</text>
+    <text x="1074" y="876">可达结局</text><text x="1266" y="876">Godot 门禁</text><text x="1458" y="876">当前进度</text>
+  </g>
+
+  <text x="60" y="812" fill="#9fb2bd" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="14">设计原则：每个机制必须能回答“玩家此刻在做什么决策”；回答不了，就不做。</text>
+  <text x="60" y="838" fill="#635e57" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="13">失败信号：三局内出现“看不懂为什么掉血 / 不知道下一步去哪 / 搜刮像白拿”任意一条，机制回炉。</text>
+
+  <!-- bottom: palette -->
+  <rect x="60" y="924" width="960" height="112" rx="2" fill="#0b131c" stroke="#24384a" stroke-width="1"/>
+  <text x="80" y="952" fill="#9fb2bd" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="13" letter-spacing="2">32 色调色板 · 每帧 ≤16 色</text>
+  <g font-family="'JetBrains Mono',Consolas,monospace" font-size="9" fill="#635e57">
+    <rect x="80" y="966" width="72" height="34" fill="#03050a"/><text x="84" y="1016">c00 void</text>
+    <rect x="160" y="966" width="72" height="34" fill="#11202c"/><text x="164" y="1016">c03 wall</text>
+    <rect x="240" y="966" width="72" height="34" fill="#182433"/><text x="244" y="1016">c04 floor</text>
+    <rect x="320" y="966" width="72" height="34" fill="#1f2e3f"/><text x="324" y="1016">c05 lit</text>
+    <rect x="400" y="966" width="72" height="34" fill="#354b60"/><text x="404" y="1016">c07 edge</text>
+    <rect x="480" y="966" width="72" height="34" fill="#4fbfae"/><text x="484" y="1016">c12 cyan</text>
+    <rect x="560" y="966" width="72" height="34" fill="#b0702e"/><text x="564" y="1016">c14 warm</text>
+    <rect x="640" y="966" width="72" height="34" fill="#6e2620"/><text x="644" y="1016">c20 blood</text>
+    <rect x="720" y="966" width="72" height="34" fill="#8a6a58"/><text x="724" y="1016">c26 skin</text>
+    <rect x="800" y="966" width="72" height="34" fill="#f6f6f0"/><text x="804" y="1016">c30 white</text>
+  </g>
+  <text x="900" y="986" fill="#9fb2bd" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="12">冷色做世界</text>
+  <text x="900" y="1006" fill="#b0702e" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="12">暖光只给手电</text>
+
+  <!-- bottom: roadmap -->
+  <rect x="1040" y="924" width="500" height="112" rx="2" fill="#0b131c" stroke="#24384a" stroke-width="1"/>
+  <text x="1060" y="952" fill="#9fb2bd" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="13" letter-spacing="2">阶段路线图 · 按验收推进，不按日期承诺</text>
+  <g font-family="'Noto Sans SC','Microsoft YaHei',sans-serif">
+    <circle cx="1074" cy="984" r="7" fill="#4fbfae"/><text x="1090" y="989" fill="#f6f6f0" font-size="13">P0 稳定</text>
+    <line x1="1140" y1="984" x2="1190" y2="984" stroke="#354b60" stroke-width="2"/>
+    <circle cx="1204" cy="984" r="7" fill="#4fbfae"/><text x="1220" y="989" fill="#f6f6f0" font-size="13">P1 同伴/终局</text>
+    <line x1="1320" y1="984" x2="1370" y2="984" stroke="#354b60" stroke-width="2"/>
+    <circle cx="1384" cy="984" r="7" fill="#635e57"/><text x="1400" y="989" fill="#9fb2bd" font-size="13">P2 内容</text>
+    <line x1="1460" y1="984" x2="1490" y2="984" stroke="#354b60" stroke-width="2"/>
+    <circle cx="1504" cy="984" r="7" fill="#635e57"/><text x="1470" y="1012" fill="#9fb2bd" font-size="12">P3 封测/发行</text>
+    <text x="1060" y="1012" fill="#635e57" font-size="11">已落地：换楼隔离 · 受击方向 · 依赖显式化</text>
+  </g>
+
+  <!-- footer -->
+  <line x1="60" y1="1064" x2="1540" y2="1064" stroke="#24384a" stroke-width="1"/>
+  <text x="60" y="1094" fill="#635e57" font-family="'Noto Sans SC','Microsoft YaHei',sans-serif" font-size="12">设计真源：design/NEXT.md · design/ROADMAP-2026-12-09.md · progress.json · pipeline.json</text>
+  <text x="1540" y="1094" text-anchor="end" fill="#635e57" font-family="'JetBrains Mono',Consolas,monospace" font-size="11">RESIDUAL SIGNAL / FINAL CONCEPT / 2026-12-09</text>
+</svg>

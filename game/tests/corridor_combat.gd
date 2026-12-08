@@ -169,6 +169,14 @@ func _run() -> void:
 		"a second scratch inside the i-frames must be ignored (%.2f -> %.2f)"
 		% [after_first, _corridor._health])
 	_check(_corridor._hurt_immune > 0.0, "taking a hit must start the i-frame window")
+	_check(_corridor._hurt_dir_t > 0.0, "a hit must start the direction cue timer")
+	_check(_corridor._hurt_dir_root != null and _corridor._hurt_dir_root.visible,
+		"the direction cue must be visible right after a hit")
+	var nearest: Enemy = _corridor._nearest_enemy()
+	if nearest != null:
+		_check(_corridor._hurt_dir_left
+			== (nearest.global_position.x < _corridor._player.global_position.x),
+			"the direction cue must point at the attacker")
 
 	# ⑦ 倒下后脱战：感染体回巢 + 4 秒内不认人，玩家爬起来不会立刻再被咬死。
 	_corridor._hurt_immune = 0.0

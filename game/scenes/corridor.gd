@@ -222,6 +222,9 @@ const DIZZY_SHADER := "res://game/shaders/dizzy.gdshader"
 ## 受击无敌帧：一次抓伤之后 0.7s 内不再吃第二下。
 ## 没有它，两只贴脸的感染体会在同一瞬间把 0.3 体力削光（真机 4 秒躺下）。
 const HURT_IFRAMES := 0.7
+## 受击方向提示：屏幕左/右边缘亮 0.45 秒，告诉玩家「这一下从哪边来」。
+## 评审 P0：没有方向线索时，掉血读起来像随机惩罚（MOBILE-REVIEW §四）。
+const HURT_DIR_SECONDS := 0.45
 ## 倒下之后的脱战时间：玩家从血里爬起来那几秒，感染体必须重新发现他。
 const DOWN_GRACE := 4.0
 ## 倒下结算的锁：只防同一瞬间重复结算，不再是「一天只放行一次」。
@@ -271,6 +274,13 @@ var _emergency_t := 0.0
 var _player_anim_time := 0.0
 var _player_anim_id := "idle"
 var _player_hurt_t := 0.0
+## 受击方向提示：左/右两个箭头，命中后 0.45 秒淡出（_hurt_dir_left 记方向）。
+var _hurt_dir_layer: CanvasLayer
+var _hurt_dir_root: Node2D
+var _hurt_dir_left_arrow: Polygon2D
+var _hurt_dir_right_arrow: Polygon2D
+var _hurt_dir_left := false
+var _hurt_dir_t := 0.0
 var _attack_anim_t := 0.0
 var _panel_lines: Array = []
 ## 走廊 demo 的世界日（HUD 写死 DAY 3，等接入 WorldState 后替换）。
@@ -345,6 +355,7 @@ func _ready() -> void:
 	_build_hud()
 	_build_search_ui($HUD)
 	_build_status_fx()
+	_build_hurt_dir()
 	_build_travel_map_layer()
 	_build_inventory_ui()
 	_build_door_prompt()
@@ -420,6 +431,18 @@ func _on_intro_finished() -> void:
 ## 默认主楼一层；门禁/以后的「门把你送到哪」用 RegionState.request() 指定。
 func _load_region() -> void:
 	var consumed := RegionState.consume()
+	# 校园图只属于学校：加油站/医院/消防站/军事基地没有 route 区块。
+	# 几何仍沿用主楼这一块（门/隔断与 door-axis 门禁的契约不变），但不套用
+	# 学校的区块数据；否则会拿上一块（如西副楼）的白名单把本楼标志物
+	# （pump/shelf/price_sign/oil_drum）全部藏掉。
+	if _current_building != "school":
+		_region_id = "main_building"
+		_region = {}
+		_campus = {}
+		if _run != null:
+			_run.region_id = _region_id
+		_apply_region_structure()
+		return
 	# v3：读档继续时没有门请求，用存档里的区块回到原来那一块；
 	# 有显式门请求时以请求为准（并保留 arrived_via_gate 的地名过场语义）。
 	var saved_region := ""
@@ -1910,6 +1933,85 @@ func _refresh_status_fx() -> void:
 		bar.visible = thickness > 0
 
 
+## 受击方向提示：屏幕左/右边缘各一个箭头，命中后 0.45 秒淡出。
+## 只表达「这一下从哪边来」，不挡视野、不做持续导航。
+func _build_hurt_dir() -> void:
+	_hurt_dir_layer = CanvasLayer.new()
+	_hurt_dir_layer.name = "HurtDirection"
+	_hurt_dir_layer.layer = 27
+	add_child(_hurt_dir_layer)
+	_hurt_dir_root = Node2D.new()
+	_hurt_dir_root.name = "HurtDirRoot"
+	_hurt_dir_root.visible = false
+	_hurt_dir_layer.add_child(_hurt_dir_root)
+	_hurt_dir_left_arrow = Polygon2D.new()
+	_hurt_dir_left_arrow.name = "FromLeft"
+	_hurt_dir_left_arrow.polygon = PackedVector2Array([
+		Vector2(0, -16), Vector2(14, 0), Vector2(0, 16),
+	])
+	_hurt_dir_left_arrow.color = Color("#d84838")
+	_hurt_dir_root.add_child(_hurt_dir_left_arrow)
+	_hurt_dir_right_arrow = Polygon2D.new()
+	_hurt_dir_right_arrow.name = "FromRight"
+	_hurt_dir_right_arrow.polygon = PackedVector2Array([
+		Vector2(0, -16), Vector2(-14, 0), Vector2(0, 16),
+	])
+	_hurt_dir_right_arrow.color = Color("#d84838")
+	_hurt_dir_root.add_child(_hurt_dir_right_arrow)
+
+
+## 箭头贴着**屏幕**左右边缘；手机画布变宽时也要跟着重算。
+func _layout_hurt_dir() -> void:
+	if _hurt_dir_root == null:
+		return
+	var canvas := ScreenLayout.canvas_of(self)
+	var center_y := float(canvas.y) * 0.5
+	_hurt_dir_left_arrow.position = Vector2(6.0, center_y)
+	_hurt_dir_right_arrow.position = Vector2(float(canvas.x) - 6.0, center_y)
+
+
+func _update_hurt_dir(delta: float) -> void:
+	if _hurt_dir_root == null:
+		return
+	if _hurt_dir_t <= 0.0:
+		_hurt_dir_root.visible = false
+		return
+	_hurt_dir_t = maxf(0.0, _hurt_dir_t - delta)
+	var alpha := clampf(_hurt_dir_t / HURT_DIR_SECONDS, 0.0, 1.0)
+	_layout_hurt_dir()
+	_hurt_dir_left_arrow.visible = _hurt_dir_left
+	_hurt_dir_right_arrow.visible = not _hurt_dir_left
+	_hurt_dir_left_arrow.modulate.a = alpha
+	_hurt_dir_right_arrow.modulate.a = alpha
+	_hurt_dir_root.visible = _hurt_dir_t > 0.0
+
+
+func _show_hurt_dir(source: Enemy) -> void:
+	var from := source
+	if from == null or not is_instance_valid(from):
+		# 不知道是谁抓的（搜索被打断）：指向最近的威胁，至少别让玩家猜方向。
+		from = _nearest_enemy()
+	if from == null or _player == null:
+		return
+	_hurt_dir_left = from.global_position.x < _player.global_position.x
+	_hurt_dir_t = HURT_DIR_SECONDS
+	_layout_hurt_dir()
+	_update_hurt_dir(0.0)
+
+
+func _nearest_enemy() -> Enemy:
+	var best: Enemy = null
+	var best_distance := INF
+	for enemy: Enemy in _enemies:
+		if not is_instance_valid(enemy) or enemy.dead:
+			continue
+		var distance := enemy.global_position.distance_to(_player.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			best = enemy
+	return best
+
+
 func _nearest_enemy_distance() -> float:
 	var best := -1.0
 	for enemy: Enemy in _enemies:
@@ -1929,7 +2031,7 @@ func _update_search(delta: float) -> void:
 	var threat := _nearest_enemy_distance()
 	if threat >= 0.0 and threat <= SEARCH_THREAT_RANGE:
 		_cancel_search("搜索被打断")
-		_on_enemy_attacked(1)
+		_on_enemy_attacked(1, _nearest_enemy())
 		return
 	# 松手、或者想走，都立刻中断：进度归零、零产出（不给人「边搜边退」的免费午餐）。
 	if _search_move_pressed() or not InputMap.has_action("pickup") or not Input.is_action_pressed("pickup"):
@@ -2480,7 +2582,7 @@ func _spawn_enemies() -> void:
 		# 玩家走进 C 段之后由 _wake_lethal() 统一关掉。
 		enemy.warn_only = _room_index_of_x(spawn.x) == 1
 		enemy.home = spawn
-		enemy.attacked.connect(_on_enemy_attacked)
+		enemy.attacked.connect(_on_enemy_attacked.bind(enemy))
 		enemy.died.connect(_on_enemy_died)
 		add_child(enemy)
 		_enemies.append(enemy)
@@ -2507,7 +2609,7 @@ func _room_span(room_index: int) -> Rect2:
 	return Rect2(left, WALK_TOP, right - left, WALK_BOTTOM - WALK_TOP)
 
 
-func _on_enemy_attacked(damage: int) -> void:
+func _on_enemy_attacked(damage: int, source: Enemy = null) -> void:
 	# 无敌帧：一次抓伤之后 0.7s 内不吃第二下（两只贴脸也不会同帧削两刀）。
 	if _hurt_immune > 0.0:
 		return
@@ -2515,6 +2617,7 @@ func _on_enemy_attacked(damage: int) -> void:
 	_health = clampf(_health - 0.15 * float(damage), 0.0, 1.0)
 	var stage := _status.apply("wound")
 	_player_hurt_t = 0.22
+	_show_hurt_dir(source)
 	_toast_combat("你被感染体抓伤了（伤口 %d）" % stage)
 	_refresh_hud_stats()
 
@@ -3184,6 +3287,7 @@ func _emit_noise(base: int) -> int:
 
 
 func _update_player_anim(delta: float) -> void:
+	_update_hurt_dir(delta)
 	if _player == null or not CharAnim.has("player"):
 		return
 	var sprite := _player.get_node_or_null("BodySprite") as Sprite2D

@@ -1,3 +1,6 @@
 #see-through 分层资产的依赖（只给 tools/ 用，不进游戏运行时）
 # 锁版本：psd-tools 的小版本改过层写入 API，不锁会漂。
 psd-tools==1.27.0
+#像素门禁与字体图集覆盖门禁直接 import PIL；psd-tools 只把它当间接依赖，
+#不显式声明会让 `python tools/pixelpipe.py gate` / `font_build.py --check` 在新机器上直接崩。
+Pillow>=10.0
