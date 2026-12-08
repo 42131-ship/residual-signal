@@ -41,6 +41,11 @@ var bond := 0.0
 var finale := ""
 var unlocked: Dictionary = {}   # template -> { ending_id: true }
 var finished := false
+## 跨天 / 终局的待展示报告：换场景前写入，新场景 _ready 消费后清空。
+## 起因（Godot 4.7 真机实测）：_depart_to 里 _show_panel 打开的结算面板，会被同帧
+## change_scene_to_file 在帧末释放整个实例时一起冲掉，玩家看不到「第 N 天结束」。
+## 结构：{kind: "day"|"finale", title, lines[], stats{}, ending_id, ending_label, ending_summary}
+var pending_report: Dictionary = {}
 ## 首 10 分钟引导走到第几步（0 走 / 1 搜 / 2 出门 / 3 完成）。老档没这个键 → 0。
 var tutorial_step := 0
 ## 这份存档是从哪个旧版本迁移来的（空 = 本来就是当前版本）。只用于诊断，不参与玩法。
@@ -128,6 +133,7 @@ func new_run() -> void:
 
 ## v3：清空所有一局运行状态（new_run 内部用，也供测试/门禁显式调用）。
 func _reset_run_fields() -> void:
+	pending_report = {}
 	region_id = ""
 	inventory = []
 	equipped = ""
@@ -231,6 +237,7 @@ func to_dict() -> Dictionary:
 		"bond": bond,
 		"finale": finale,
 		"finished": finished,
+		"pending_report": pending_report.duplicate(true),
 		"tutorial_step": tutorial_step,
 		"unlocked": unlocked.duplicate(true),
 		# ── v3 一局运行状态 ──
@@ -301,6 +308,9 @@ func from_dict(data: Dictionary) -> bool:
 ## v3 老档缺键时全部回落到开局默认值（不抛错、不丢其它字段）。
 func _restore_v3_fields(data: Dictionary) -> void:
 	_reset_run_fields()
+	# 老档没有这个键 → 空字典，不抛错、不丢其它字段（D17 迁移约定）。
+	var raw_report: Variant = data.get("pending_report", {})
+	pending_report = (raw_report as Dictionary).duplicate(true) if raw_report is Dictionary else {}
 	region_id = str(data.get("region_id", ""))
 	# 背包是有序且允许重复的（两把撬棍就是两条 id），不能按集合去重。
 	inventory = _str_list(data.get("inventory", []))

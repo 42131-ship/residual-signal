@@ -10,7 +10,7 @@
     "vertical_slice": {
       "status": "done",
       "pct": 100,
-      "evidence": "学校走廊可玩闭环；48 条 Godot 门禁全绿（2026-12-08）"
+      "evidence": "学校走廊可玩闭环；51 条 Godot 门禁全绿（2026-12-08，含 door-axis 全门竖轴核查、终局流程门禁）"
     },
     "data_rules_gate": {
       "status": "done",
@@ -74,12 +74,12 @@
     }
   },
   "gates": {
-    "pipeline_steps": 62,
-    "godot_gates": 49,
-    "green": 49,
+    "pipeline_steps": 63,
+    "godot_gates": 51,
+    "green": 51,
     "broken": [],
     "last_run": "2026-12-08",
-    "wall_clock_seconds": 193
+    "wall_clock_seconds": 194
   },
   "taptap": {
     "cli": "2026.11.25",

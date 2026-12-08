@@ -368,6 +368,13 @@ func _ready() -> void:
 	_maybe_start_intro()
 	# 从区块门走进来的：先糊一层黑再淡开，中间浮出区块名（开局/继续不放）。
 	_show_region_title()
+	# 30 天已收束的存档（含「继续」读回的 finished 档）：别再把玩家扔在走廊里发呆，
+	# 直接送终局画面。真机才切；门禁/manual add 的实例 current_scene 不是自己，跳过。
+	if _goto_run_end_if_finished():
+		return
+	# 上一天 / 上一段旅程的结算报告：真机换场景后由这个新实例补弹一次。
+	# 旧实例那一帧的面板已被 change_scene_to_file 在帧末连同实例一起释放（探针实测）。
+	_consume_pending_report()
 
 
 ## 主菜单「新游戏」会拿一次开场票；没有票（继续 / 门禁 / 复跑）就一个字都不放。
@@ -2650,6 +2657,65 @@ func _on_map_chosen(target: String) -> void:
 	_depart_to(target)
 
 
+## 跨天 / 终局的展示报告。写进 RunState，换场景后由新实例消费。
+## 只放「玩家该看到什么」，不放节点引用或 UI 瞬时状态。
+func _build_day_report(result: Dictionary, lines: Array, is_finale: bool) -> Dictionary:
+	return {
+		"kind": "finale" if is_finale else "day",
+		"title": "第 %d 天结束" % (int(result["day"]) + 1),
+		"lines": lines.slice(1),
+		"stats": {
+			"day": int(_day.day),
+			"sediment": int(_day.sediment),
+			"kills": int(_enemies_killed),
+			"down_count": int(_down_count),
+			"supplies": float(_get_supplies()),
+			"health": float(_health),
+		},
+		"ending_id": "",
+		"ending_label": "",
+		"ending_summary": "",
+	}
+
+
+## 结局判定命中后，把标题/摘要并进报告：终局画面现场就能给玩家看，
+## 不必杀进程重启去主菜单翻结局栏。
+func _attach_ending_to_report(ending_id: String) -> void:
+	if _run == null or _run.pending_report.is_empty() or _book == null:
+		return
+	_run.pending_report["ending_id"] = ending_id
+	for row: Dictionary in _book.entries(ENDING_TEMPLATE):
+		if str(row.get("id", "")) == ending_id:
+			_run.pending_report["ending_label"] = str(row.get("label", ""))
+			_run.pending_report["ending_summary"] = str(row.get("summary", ""))
+			return
+
+
+## 新实例在 _ready 里补弹上一天的结算。finale 交给 run_end.tscn，走廊不碰也不清
+## （「回主界面 → 继续」还要靠它把 finished 档再送回终局画面）。
+func _consume_pending_report() -> void:
+	if _run == null or _run.pending_report.is_empty():
+		return
+	var report: Dictionary = _run.pending_report.duplicate(true)
+	if str(report.get("kind", "")) == "finale":
+		return
+	_run.pending_report = {}
+	_run.save()
+	_show_panel(str(report.get("title", "第 2 天")), report.get("lines", []), "day_report")
+
+
+## finished 存档（本局刚收束，或主菜单「继续」读回的 Day 30 档）不再卡在走廊里。
+## 只走真机路径；门禁/manual add 的 current_scene 不是自己，保持原样供断言。
+func _goto_run_end_if_finished() -> bool:
+	if _run == null or _day == null or not _day.finished:
+		return false
+	var tree := get_tree()
+	if tree == null or tree.current_scene != self:
+		return false
+	tree.call_deferred("change_scene_to_file", "res://game/scenes/run_end.tscn")
+	return true
+
+
 func _depart_to(target: String) -> void:
 	if _day == null or _travel == null:
 		return
@@ -2698,17 +2764,27 @@ func _depart_to(target: String) -> void:
 	# D12：新的一天开始 → 抽 1 张事件卡（作用在 world_state 上，随存档保留）。
 	_sync_world_day()
 	_fire_daily_card()
+	# 报告先挂到唯一真源，再落盘：真机在帧末 change_scene_to_file 会释放整个实例，
+	# 刚 _show_panel 的「第 N 天结束」会一起消失；新 corridor 实例在 _ready 里补弹。
+	# 门禁/manual add 不换场景，本地面板就是最终展示（corridor_exit 断言 _inspection_open）。
+	var is_finale := bool(result.get("finished", false))
+	var lines: Array = result["lines"]
+	lines.append("明天在%s" % label)
+	var report := _build_day_report(result, lines, is_finale)
+	_run.pending_report = report
 	_persist_run()
 	# P0-4：第一次成功出门 = 第三步引导完成
 	_tutorial_advance(_tutorial.note_depart() if _tutorial != null else false)
-	var lines: Array = result["lines"]
-	lines.append("明天在%s" % label)
-	_show_panel("第 %d 天结束" % (int(result["day"]) + 1), lines.slice(1), "exit")
-	if bool(result["finished"]):
+	_show_panel(str(report["title"]), report["lines"], "finale" if is_finale else "exit")
+	if is_finale:
 		_toast_combat("三十天到了。")
 	_refresh_hud_stats()
 	# D5：结算之后判定一次结局——够格就写进档案，回主界面的结局栏能看到。
-	_evaluate_ending()
+	# 同时把命中的结局标题/摘要写进报告，终局画面里直接给玩家看，不用重启。
+	var ending_id := _evaluate_ending()
+	if not ending_id.is_empty():
+		_attach_ending_to_report(ending_id)
+		_run.save()
 	Analytics.track("travel_depart", {
 		"from": from_building, "to": target, "day": int(_run.day),
 		"fuel": int(_fuel), "actions_left": int(_run.actions_left),
@@ -2718,15 +2794,20 @@ func _depart_to(target: String) -> void:
 		"day": int(_run.day), "building": _current_building,
 		"sediment": int(_run.sediment), "supplies": float(_run.supplies),
 		"health": float(_health), "kills": int(_enemies_killed),
-		"fuel": int(_fuel), "finished": int(bool(result.get("finished", false))),
+		"fuel": int(_fuel), "finished": int(is_finale),
 		"mode": "story",
 	})
 	Analytics.track("travel_arrive", {"to": target, "day": int(_run.day)})
-	# 真切换：同一个走廊场景，但 RunState.building 已经变了，重新加载后读到新楼。
+	# 真切换：普通跨天重载走廊（换楼）；第 30 天收束则去终局画面。
 	# 门禁/manual add 场景时 current_scene 为空，这种情况下只更新状态、不换场景。
 	var tree := get_tree()
 	if tree != null and tree.current_scene != null:
-		tree.change_scene_to_file("res://game/scenes/corridor.tscn")
+		var target_scene := "res://game/scenes/run_end.tscn" if is_finale else "res://game/scenes/corridor.tscn"
+		tree.change_scene_to_file(target_scene)
+	else:
+		# 门禁路径：本实例已展示过，清掉待消费报告，免得污染下一次读档。
+		_run.pending_report = {}
+		_run.save()
 
 
 ## 把走廊的状态写回 RunState 并存盘 —— 切场景/重启都靠它。
