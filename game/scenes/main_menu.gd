@@ -18,7 +18,8 @@ const BG_PATH := "res://art/generated_candidates/maps/menu_bg.png"
 const SCRIM := Color(0.043, 0.067, 0.098, 0.55)
 
 var _index := 0
-var _settings_row := 0        # 设置页光标：0 分析数据 / 1 振动反馈 / 2 声音 / 3 宽松模式 / 4 存档码
+var _settings_row := 0        # 设置页光标：0 分析 / 1 振动 / 2 声音 / 3 宽松 / 4 存档码 / 5 触控
+var _touch_row := 0           # 触控设置页光标：0 按键大小 / 1 摇杆模式
 var _savecode_row := 0        # 存档码页光标：0 复制 / 1 从剪贴板导入
 var _savecode_message := ""   # 存档码页的结果提示（成功/失败都写在这里，不静默）
 var _view := "root"          # root / endings / settings / consent
@@ -161,6 +162,9 @@ func _render() -> void:
 	if _view == "savecode":
 		_render_savecode()
 		return
+	if _view == "touch":
+		_render_touch()
+		return
 	_render_root()
 
 
@@ -194,21 +198,19 @@ func _render_settings() -> void:
 	# 第四行：宽松模式（OPT-07）。只放宽反应时间，不改世界规则。
 	var assist_text := "宽松模式：%s" % ("开启" if Difficulty.assist_enabled() else "关闭")
 	# 第五行：存档码（OPT-06）。换机/清数据后靠一段文本把这一局带回来。
-	var rows: Array[String] = [state_text, haptic_text, audio_text, assist_text, "存档码…"]
+	# 第六行：触控设置（OPT-04）。手机上是子页（按键大小三档 / 摇杆跟随或固定）。
+	var rows: Array[String] = [state_text, haptic_text, audio_text, assist_text, "存档码…", "触控设置…"]
 	for index in range(rows.size()):
-		var row_y := 44.0 + index * 22.0
+		var row_y := 44.0 + index * 21.0
 		if index == _settings_row:
-			_add_rect(Vector2(12, row_y - 4), Vector2(200, 18), DIM)
+			_add_rect(Vector2(12, row_y - 4), Vector2(200, 17), DIM)
 		PixelFont.draw(_body_root, rows[index], Vector2(16, row_y), BRIGHT)
-	# 隐私说明只留首行（全文在「隐私与数据」同意页），否则五行开关会把它压到屏幕外。
-	var privacy: Array = Analytics.privacy_lines()
-	var y := 152.0
-	if not privacy.is_empty():
-		_draw_wrapped(_body_root, str(privacy[0]), Vector2(16, y), INK, 25, 14.0)
+	# 隐私全文在「隐私与数据」同意页；这里只留一句指路，避免六行开关把它压出屏幕。
+	PixelFont.draw(_body_root, "隐私与分析说明见「隐私与数据」页", Vector2(16, 170), INK)
 	_draw_hint("menu_toggle", Vector2(16, 194), INK)
 
 
-## 设置页的开关共五行：0 分析数据、1 振动反馈、2 声音、3 宽松模式、4 存档码（打开子页）。
+## 设置页共六行：0 分析 / 1 振动 / 2 声音 / 3 宽松 / 4 存档码 / 5 触控（后两行打开子页）。
 func _toggle_settings_row() -> void:
 	if _settings_row == 0:
 		if Analytics.has_consent():
@@ -230,6 +232,11 @@ func _toggle_settings_row() -> void:
 		_savecode_row = 0
 		_savecode_message = ""
 		_view = "savecode"
+		_render()
+		return
+	if _settings_row == 5:
+		_touch_row = 0
+		_view = "touch"
 		_render()
 		return
 	var enabled := not MobileSupport.haptics_enabled()
@@ -296,6 +303,35 @@ func _apply_savecode_option() -> void:
 				_run = restored
 			_savecode_message = "导入成功：返回主菜单点「继续」即可"
 		MobileSupport.haptic("light")
+	_render()
+
+
+## 触控设置页（OPT-04）：只开放两个真正影响手感的维度，位置仍由布局算法兜底。
+func _render_touch() -> void:
+	PixelFont.draw(_body_root, "触控设置", Vector2(16, 12), BRIGHT)
+	PixelFont.draw(_body_root, "按键越大越不容易按空，但也越挡视线", Vector2(16, 30), INK)
+	var options := [
+		"按键大小：%s" % TouchLayout.size_label(),
+		"摇杆：%s" % TouchLayout.stick_label(),
+	]
+	for index in range(options.size()):
+		var option_y := 62 + index * 24
+		if index == _touch_row:
+			_add_rect(Vector2(12, option_y - 4), Vector2(200, 19), DIM)
+		PixelFont.draw(_item_root, options[index], Vector2(20, option_y),
+			BRIGHT if index == _touch_row else INK)
+	var hint := "摇杆「跟随」：按下才出现；「固定」：左下角常驻"
+	_draw_wrapped(_body_root, hint, Vector2(16, 128), INK, 25, 14.0)
+	_draw_hint("menu_list", Vector2(16, 194), INK)
+
+
+## 改完立刻落盘；局内触控层在下次进楼时按新值重建（不做热重载，避免战斗中布局跳动）。
+func _toggle_touch_row() -> void:
+	if _touch_row == 0:
+		TouchLayout.cycle_size()
+	else:
+		TouchLayout.toggle_stick_mode()
+	MobileSupport.haptic("light")
 	_render()
 
 
@@ -396,14 +432,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _view == "settings":
 		if event.is_action_pressed("menu_up"):
-			_settings_row = clampi(_settings_row - 1, 0, 4)
+			_settings_row = clampi(_settings_row - 1, 0, 5)
 			_render()
 		elif event.is_action_pressed("menu_down"):
-			_settings_row = clampi(_settings_row + 1, 0, 4)
+			_settings_row = clampi(_settings_row + 1, 0, 5)
 			_render()
 		elif event.is_action_pressed("menu_confirm"):
 			_toggle_settings_row()
 			_render()
+		_consume_input()
+		return
+	if _view == "touch":
+		if event.is_action_pressed("menu_up"):
+			_touch_row = clampi(_touch_row - 1, 0, 1)
+			_render()
+		elif event.is_action_pressed("menu_down"):
+			_touch_row = clampi(_touch_row + 1, 0, 1)
+			_render()
+		elif event.is_action_pressed("menu_confirm"):
+			_toggle_touch_row()
 		_consume_input()
 		return
 	if _view == "savecode":
@@ -458,8 +505,8 @@ func _handle_tap(canvas_point: Vector2) -> void:
 			_render()
 		return
 	if _view == "settings":
-		for row in range(5):
-			if Rect2(12, 40 + row * 22, 200, 22).has_point(point):
+		for row in range(6):
+			if Rect2(12, 40 + row * 21, 200, 21).has_point(point):
 				_settings_row = row
 				_toggle_settings_row()
 				_render()

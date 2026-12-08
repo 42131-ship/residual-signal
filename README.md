@@ -14,6 +14,7 @@ Godot **4.7**（GL Compatibility 渲染器）+ GDScript；数据与资产管线�
 > **6 个定位音效**（脚步 / 嘶吼 / 开门 / 搜索 / 受击 / 房间底噪；单声道 + 左右 + 远近三档 + 楼层低通，设置里可静音）、
 > **宽松模式**（设置里可开；只放宽无敌帧/攻击冷却/追击速度，伤害与数量不变）、
 > **离线存档码**（设置 → 存档码：复制本局 / 从剪贴板导入，CRC32 校验，不依赖服务器）、
+> **触控自定义**（设置 → 触控设置：按键大小三档、摇杆跟随/固定，落本机）、
 > **竞品口碑筛选出的备选项**（[`design/COMP-REVIEW-2026-12-09.md`](design/COMP-REVIEW-2026-12-09.md)）。
 > 下一阶段路线图看 [`design/ROADMAP-2026-12-09.md`](design/ROADMAP-2026-12-09.md)，
 > 最终概念设计看 [`design/concept/FINAL_CONCEPT.svg`](design/concept/FINAL_CONCEPT.svg)，

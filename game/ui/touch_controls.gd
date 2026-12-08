@@ -90,6 +90,7 @@ func _ready() -> void:
 	_canvas = ScreenLayout.canvas_of(self)
 	_build()
 	apply_safe_area()
+	_apply_stick_pref()
 	await get_tree().process_frame
 	var canvas := ScreenLayout.canvas_of(self)
 	if canvas != _canvas:
@@ -117,17 +118,39 @@ func set_metrics_for_test(canvas: Vector2i, window: Vector2i, dpi: int) -> void:
 	_rebuild()
 
 
-## 主键边长（画布像素）
+## 主键边长（画布像素）。OPT-04：三档大小只缩放松紧，不改布局规则。
 func attack_size() -> int:
-	return maxi(24, _mm(11.0))
+	return maxi(20, int(round(float(_mm(11.0)) * TouchLayout.size_scale())))
 
 
 func search_size() -> int:
-	return maxi(22, _mm(10.0))
+	return maxi(18, int(round(float(_mm(10.0)) * TouchLayout.size_scale())))
 
 
 func small_size() -> int:
-	return maxi(24, _mm(11.0))
+	return maxi(20, int(round(float(_mm(11.0)) * TouchLayout.size_scale())))
+
+
+## 摇杆圆心：跟随模式在触点（这里只给一个兜底值），固定模式在左下角。
+func stick_anchor() -> Vector2:
+	var radius := stick_radius()
+	return Vector2(float(_inset.x) + float(EDGE) + radius,
+		float(_canvas.y) - float(_inset.w) - float(EDGE) - radius)
+
+
+func stick_radius() -> float:
+	return float(maxi(20, _mm(12.0)))
+
+
+## 门禁可观测：模式 / 是否常驻 / 圆心。
+func stick_state() -> Dictionary:
+	var visible_now := _stick != null and _stick.visible
+	return {"mode": TouchLayout.stick_mode(), "visible": visible_now, "anchor": stick_anchor()}
+
+
+## 设置页改完大小/摇杆后由场景调一次（不改就什么都不用做）。
+func apply_layout_prefs() -> void:
+	_rebuild()
 
 
 ## 六颗常驻/上下文控件的矩形（全部从画布右下角与右上角推出来）
@@ -198,6 +221,7 @@ func _rebuild() -> void:
 	_stick = null
 	_build()
 	apply_safe_area()
+	_apply_stick_pref()
 
 
 ## 把矩形写回按钮与外观（外观按当前矩形重画）
@@ -292,28 +316,46 @@ func _build_stick() -> void:
 	add_child(_stick)
 
 
-## 按下即出现在触点，松手归位；只在左下象限生效（不抢右侧动作区）。
+## 固定摇杆常驻左下角；跟随模式保持原样（按下才出现）。
+func _apply_stick_pref() -> void:
+	if _stick == null:
+		return
+	if TouchLayout.stick_follows_touch():
+		_stick.visible = false
+		return
+	_stick_base = stick_anchor()
+	_stick_dir = Vector2.ZERO
+	_stick.position = _stick_base
+	_stick.visible = true
+	_draw_stick()
+
+
+## 按下即出现（跟随）或接进左下角常驻环（固定）；只在左下象限生效（不抢右侧动作区）。
 func _stick_begin(pos: Vector2, index: int) -> void:
 	if _menu_open:
 		return
 	if pos.x > _canvas.x * 0.55 or pos.y < _canvas.y * 0.5:
 		return
+	var follow := TouchLayout.stick_follows_touch()
 	_stick_touch = index
 	_stick_active = true
-	_stick_base = pos
+	_stick_base = pos if follow else stick_anchor()
 	_stick_dir = Vector2.ZERO
 	_stick.visible = true
-	_stick.position = pos
+	_stick.position = _stick_base
 	_draw_stick()
 
 
 func _stick_move(pos: Vector2) -> void:
 	if not _stick_active:
 		return
-	var radius := float(maxi(20, _mm(12.0)))
+	var radius := stick_radius()
 	var delta := pos - _stick_base
 	if delta.length() > radius:
-		_stick_base = pos - delta.normalized() * radius
+		# 跟随模式：圆环被拖着走；固定模式：圆环钉死，只让摇杆偏出去。
+		if TouchLayout.stick_follows_touch():
+			_stick_base = pos - delta.normalized() * radius
+			_stick.position = _stick_base
 		delta = delta.normalized() * radius
 	var dead := radius * 0.25
 	_stick_dir = Vector2.ZERO if delta.length() < dead else (delta / radius)
@@ -325,7 +367,10 @@ func _stick_end() -> void:
 	_stick_active = false
 	_stick_touch = -1
 	_stick_dir = Vector2.ZERO
-	_stick.visible = false
+	if TouchLayout.stick_follows_touch():
+		_stick.visible = false
+	else:
+		_draw_stick()       # 固定模式：松手归零，但环留在原地
 	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down"]:
 		if InputMap.has_action(action):
 			Input.action_release(action)
@@ -355,7 +400,7 @@ func _axis(neg: StringName, pos: StringName, value: float, threshold: float) -> 
 func _draw_stick() -> void:
 	for child: Node in _stick.get_children():
 		child.queue_free()
-	var radius := float(maxi(20, _mm(12.0)))
+	var radius := stick_radius()
 	var knob := float(maxi(10, _mm(6.0)))
 	var base := ColorRect.new()
 	base.mouse_filter = Control.MOUSE_FILTER_IGNORE

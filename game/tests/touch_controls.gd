@@ -39,6 +39,7 @@ func _run() -> void:
 	_check_joystick()
 	_check_menu()
 	_check_haptics()
+	_check_customization()
 	var contrast := _check_contrast()
 	_finish(report, contrast)
 
@@ -223,6 +224,61 @@ func _check_joystick() -> void:
 	_layer._stick_end()
 
 
+## OPT-04 触控自定义：三档大小必须真的改变命中框、且大档仍不重叠；摇杆两种模式都要能抓到。
+func _check_customization() -> void:
+	TouchLayout.test_prefs_path = "user://prefs_touch_layout_test.json"
+	TouchLayout.reset_for_test()
+	_check(TouchLayout.size_tier() == 1, "size must default to 标准")
+	_check(is_equal_approx(TouchLayout.size_scale(), 1.0), "default scale must be 1.0")
+	_check(TouchLayout.stick_follows_touch(), "stick must default to 跟随（保持旧手感）")
+
+	var standard_attack := _layer.attack_size()
+	TouchLayout.set_size_tier(2)
+	_check(_layer.attack_size() > standard_attack,
+		"large tier must enlarge attack: %d vs %d" % [_layer.attack_size(), standard_attack])
+	var large := _layer.rects()
+	_check(not (large["attack"] as Rect2).intersects(large["run"] as Rect2), "large: attack overlaps run")
+	_check(not (large["attack"] as Rect2).intersects(large["lamp"] as Rect2), "large: attack overlaps lamp")
+	_check((large["attack"] as Rect2).position.y >= float(CANVAS.y) * 0.5, "large: attack must stay in bottom half")
+
+	TouchLayout.set_size_tier(0)
+	_check(_layer.attack_size() < standard_attack,
+		"small tier must shrink attack: %d vs %d" % [_layer.attack_size(), standard_attack])
+
+	# 落盘：清缓存后仍是大档
+	TouchLayout.set_size_tier(2)
+	TouchLayout.reset_for_test()
+	TouchLayout.test_prefs_path = "user://prefs_touch_layout_test.json"
+	_check(TouchLayout.size_tier() == 2, "size tier must persist")
+	_check(is_equal_approx(TouchLayout.size_scale(), 1.2), "persisted scale must be 1.2")
+
+	# 摇杆：固定模式常驻左下角、能抓到；跟随模式松手即隐藏
+	TouchLayout.set_stick_mode("fixed")
+	_layer.apply_layout_prefs()
+	var fixed_state := _layer.stick_state()
+	_check(str(fixed_state["mode"]) == "fixed", "stick mode should be fixed")
+	_check(bool(fixed_state["visible"]), "fixed stick must stay visible")
+	var anchor: Vector2 = fixed_state["anchor"]
+	_check(anchor.x < float(CANVAS.x) * 0.4 and anchor.y > float(CANVAS.y) * 0.6,
+		"fixed stick anchor must sit bottom-left, got %s" % str(anchor))
+	_layer._stick_begin(anchor + Vector2(6, 0), 0)
+	_check(_layer.joystick_active(), "fixed stick must accept a press near its anchor")
+	_layer._stick_end()
+	_check(not _layer.joystick_active(), "fixed stick must release direction on lift")
+	_check(bool(_layer.stick_state()["visible"]), "fixed stick ring must remain after release")
+
+	TouchLayout.set_stick_mode("follow")
+	_layer.apply_layout_prefs()
+	_check(not bool(_layer.stick_state()["visible"]), "follow stick must hide until touched")
+
+	# 恢复标准档，避免影响后续几何断言（本门禁后面还会用到默认布局）
+	TouchLayout.set_size_tier(1)
+	TouchLayout.set_stick_mode("follow")
+	_layer.apply_layout_prefs()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TouchLayout.test_prefs_path))
+	TouchLayout.reset_for_test()
+
+
 func _check_menu() -> void:
 	_check(not _layer.menu_open(), "menu starts closed")
 	_layer.open_menu()
@@ -268,7 +324,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _finish(report: Dictionary, contrast: float) -> void:
 	if _failures.is_empty():
-		print("TOUCH_OK buttons=%d layout=zones_v2 mm=11/10/8 reach=%s mis_touch=%d/%d contrast=%.1f:1" % [
+		print("TOUCH_OK buttons=%d layout=zones_v2 mm=11/10/8 reach=%s mis_touch=%d/%d contrast=%.1f:1 custom=size3/stick2" % [
 			_layer.button_ids().size(), str(report["A"]), int(report["B"]), int(report["samples"]), contrast])
 		quit(0)
 		return
