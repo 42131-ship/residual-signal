@@ -178,6 +178,44 @@ func _run() -> void:
 			== (nearest.global_position.x < _corridor._player.global_position.x),
 			"the direction cue must point at the attacker")
 
+	# ⑥-b OPT-05 脱身窗口：被两只贴住时，一次受击给 0.9s 空隙并把它们顶开；
+	# 20 秒冷却内再挨打不再触发（是应急出口，不是免死金牌）。
+	_corridor._health = 1.0
+	_corridor._escape_cd = 0.0
+	_corridor._escape_left = 0.0
+	_corridor._escape_count = 0
+	_corridor._hurt_immune = 0.0
+	var spot: Vector2 = _corridor._player.global_position
+	var close_a := Enemy.new()
+	close_a.position = spot + Vector2(-8, 0)
+	close_a.home = close_a.position
+	close_a.player = _actor
+	_corridor.add_child(close_a)
+	_corridor._enemies.append(close_a)
+	var close_b := Enemy.new()
+	close_b.position = spot + Vector2(8, 4)
+	close_b.home = close_b.position
+	close_b.player = _actor
+	_corridor.add_child(close_b)
+	_corridor._enemies.append(close_b)
+	var gap_before: float = close_a.global_position.distance_to(spot)
+	_corridor._on_enemy_attacked(1, close_a)
+	_check(_corridor._escape_count == 1, "two enemies on top must grant one escape window")
+	_check(_corridor._escape_left > 0.8, "escape window should last about 0.9s")
+	_check(_corridor._hurt_immune >= 0.8, "escape window must include i-frames")
+	_check(close_a.global_position.distance_to(spot) > gap_before,
+		"the escape window must shove the attacker back")
+	_corridor._hurt_immune = 0.0
+	close_a.global_position = spot + Vector2(-6, 0)
+	_corridor._on_enemy_attacked(1, close_a)
+	_check(_corridor._escape_count == 1, "escape window must not repeat inside the cooldown")
+	_corridor._enemies.erase(close_a)
+	_corridor._enemies.erase(close_b)
+	close_a.queue_free()
+	close_b.queue_free()
+	_corridor._escape_cd = 0.0
+	_corridor._escape_left = 0.0
+
 	# ⑦ 倒下后脱战：感染体回巢 + 4 秒内不认人，玩家爬起来不会立刻再被咬死。
 	_corridor._hurt_immune = 0.0
 	_corridor._down_lockout = 0.0

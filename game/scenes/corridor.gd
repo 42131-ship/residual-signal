@@ -227,6 +227,13 @@ const HURT_IFRAMES := 0.7
 ## 受击方向提示：屏幕左/右边缘亮 0.45 秒，告诉玩家「这一下从哪边来」。
 ## 评审 P0：没有方向线索时，掉血读起来像随机惩罚（MOBILE-REVIEW §四）。
 const HURT_DIR_SECONDS := 0.45
+## OPT-05 脱身窗口：被 2 只以上贴住时，给一次 0.9s 的空隙（不是永久减伤）。
+## rationale：标准走位下两只围杀约 10s 见底（MOBILE-REVIEW），玩家需要一次「能挤出去」的机会；
+## 0.9s ≈ 3 个受击间隔，足够走到门/转身；冷却 20s 保证一局里它是应急手段而非免死金牌。
+const ESCAPE_RADIUS := 26.0
+const ESCAPE_WINDOW := 0.9
+const ESCAPE_COOLDOWN := 20.0
+const ESCAPE_KNOCKBACK := 16.0
 ## 倒下之后的脱战时间：玩家从血里爬起来那几秒，感染体必须重新发现他。
 const DOWN_GRACE := 4.0
 ## 倒下结算的锁：只防同一瞬间重复结算，不再是「一天只放行一次」。
@@ -242,6 +249,10 @@ var _flash_frames := 0
 var _flash_targets: Array[Enemy] = []
 ## 受击无敌帧 / 倒下锁 / 倒下后的脱战窗口（都在 _process 顶部无条件倒计时）。
 var _hurt_immune := 0.0
+## OPT-05：脱身窗口的剩余时间 / 冷却 / 触发次数（门禁读它证明「只给一次」）。
+var _escape_left := 0.0
+var _escape_cd := 0.0
+var _escape_count := 0
 var _down_lockout := 0.0
 ## 开场过场：过场期间走廊不吃输入（触屏合成的是 action，摇杆照样会被按住，
 ## 所以光靠 _movement_locked 不够，输入层也要关）。
@@ -2649,6 +2660,33 @@ func _on_enemy_attacked(damage: int, source: Enemy = null) -> void:
 	AudioDirector.play("feedback.death_hit", Vector2.INF, _player.global_position if _player != null else Vector2.ZERO)
 	_toast_combat("你被感染体抓伤了（伤口 %d）" % stage)
 	_refresh_hud_stats()
+	_try_escape_window()
+
+
+## OPT-05：被围住时给一次脱身窗口 —— 把贴身的两只顶开一点 + 短暂无敌。
+## 只在「这一次受击时身边还有 2 只以上」触发，冷却 20s；不改伤害、不改敌人数量。
+func _try_escape_window() -> void:
+	if _escape_cd > 0.0 or _player == null:
+		return
+	var close: Array[Enemy] = []
+	for enemy: Enemy in _enemies:
+		if not is_instance_valid(enemy) or enemy.dead:
+			continue
+		if enemy.global_position.distance_to(_player.global_position) <= ESCAPE_RADIUS:
+			close.append(enemy)
+	if close.size() < 2:
+		return
+	_escape_count += 1
+	_escape_left = ESCAPE_WINDOW
+	_escape_cd = ESCAPE_COOLDOWN
+	_hurt_immune = maxf(_hurt_immune, ESCAPE_WINDOW)
+	for enemy: Enemy in close:
+		var push := enemy.global_position - _player.global_position
+		if push.length() < 0.01:
+			push = Vector2(_player.facing_x, 0.0)
+		enemy.global_position += push.normalized() * ESCAPE_KNOCKBACK
+	_toast_combat("你挤出了一个空隙")
+	MobileSupport.haptic("medium")
 
 
 func _on_enemy_died(enemy: Enemy) -> void:
@@ -3460,6 +3498,8 @@ func _build_flashlight() -> void:
 func _process(delta: float) -> void:
 	# 这三个计时器无条件走：顿帧里也要到期，不然「无敌帧」会跟着顿帧一起冻住。
 	_hurt_immune = maxf(0.0, _hurt_immune - delta)
+	_escape_left = maxf(0.0, _escape_left - delta)
+	_escape_cd = maxf(0.0, _escape_cd - delta)
 	_down_lockout = maxf(0.0, _down_lockout - delta)
 	_update_hit_feedback()
 	# D9：体力归零 → 倒下结算。放在顿帧 return 之前，免得被顿帧拖到无敌窗口。
