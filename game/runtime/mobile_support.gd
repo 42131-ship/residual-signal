@@ -14,6 +14,82 @@ const TOUCH_NODE := "TouchControls"
 const LIFECYCLE_NODE := "MobileLifecycle"
 const DESKTOP_FPS := 60
 
+## ── 振动反馈（2026-12-09，手游优先）────────────────────────────────
+## 没有云 SDK 也能做：Godot 自带 `Input.vibrate_handheld()`，Android/iOS 原生可用。
+## 节制原则照搬 TapTap 的振动接入规范：
+##   · 分级：light 普通交互 / medium 威胁出现 / heavy 受击，不做 400ms 长振动（单机恐怖里只会烦）
+##   · 限频：两次振动至少间隔 120ms，连点/被围也不会变成按摩器
+##   · 可关：设置里一个开关，默认开；桌面与门禁永远静默
+##   · 振动永远不是唯一反馈：同一事件都有画面/文字表达
+const PREFS_PATH := "user://prefs.json"
+const HAPTIC_MS := {"light": 15, "medium": 40, "heavy": 80}
+const HAPTIC_MIN_GAP_MS := 120
+
+static var test_prefs_path := PREFS_PATH
+static var test_force_device := false   # 门禁：桌面上也走到振动分支
+static var test_sink: Callable           # 门禁：接住毫秒数，不碰真硬件
+
+static var _prefs: Dictionary = {}
+static var _prefs_loaded := false
+static var _last_haptic_ms := -1
+
+
+static func _load_prefs() -> void:
+	if _prefs_loaded:
+		return
+	_prefs_loaded = true
+	_prefs = {}
+	if not FileAccess.file_exists(test_prefs_path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(test_prefs_path))
+	if parsed is Dictionary:
+		_prefs = parsed
+
+
+static func _save_prefs() -> bool:
+	var file := FileAccess.open(test_prefs_path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(_prefs))
+	return true
+
+
+static func haptics_enabled() -> bool:
+	_load_prefs()
+	return bool(_prefs.get("haptics", true))
+
+
+static func set_haptics_enabled(value: bool) -> bool:
+	_load_prefs()
+	_prefs["haptics"] = value
+	return _save_prefs()
+
+
+static func reset_for_test() -> void:
+	_prefs = {}
+	_prefs_loaded = false
+	_last_haptic_ms = -1
+	test_sink = Callable()
+	test_force_device = false
+
+
+## 触发一次分级振动。返回是否真的发给硬件/测试桩；被开关、平台或限频拦下时返回 false。
+static func haptic(kind: String = "light") -> bool:
+	if not haptics_enabled():
+		return false
+	if not (test_force_device or OS.has_feature("android") or OS.has_feature("ios")):
+		return false
+	var ms := int(HAPTIC_MS.get(kind, HAPTIC_MS["light"]))
+	var now := Time.get_ticks_msec()
+	if _last_haptic_ms >= 0 and now - _last_haptic_ms < HAPTIC_MIN_GAP_MS:
+		return false
+	_last_haptic_ms = now
+	if test_sink.is_valid():
+		test_sink.call(ms)
+	else:
+		Input.vibrate_handheld(ms)
+	return true
+
 
 static func enabled() -> bool:
 	if OS.has_environment(TOUCH_ENV) and OS.get_environment(TOUCH_ENV) == "1":

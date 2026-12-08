@@ -101,6 +101,14 @@ def main() -> int:
         art.save(path)
         written.append((name, art.size))
 
+    # TapTap 商店图标：1:1、≥512、不要预加圆角。和启动器图标同源（32×32 手排 ×16），
+    # 放在 store/taptap/（商店物料），不进游戏资产目录。
+    store = ROOT / "store" / "taptap"
+    store.mkdir(parents=True, exist_ok=True)
+    store_icon = store / "icon_512.png"
+    upscale(icon, 16).save(store_icon)
+    written.append(("store/taptap/icon_512.png", (512, 512)))
+
     for name, size in written:
         print(f"ICON {name}  {size[0]}x{size[1]}")
     return 0

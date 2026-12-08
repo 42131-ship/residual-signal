@@ -18,21 +18,21 @@
 > `agents.md` 服务器返回 `Content-Type: application/octet-stream`，浏览器直接打开可能变成下载；
 > 用 `curl -sL https://developer.taptap.cn/agents.md` 读取即可。
 
-## 2. 本机现状（2026-11-26 实测，别照抄旧表）
+## 2. 本机现状（2026-12-09 更新，手游优先）
 
 | 项 | 状态 |
 |---|---|
-| 游戏形态 | Godot 4.7 · **PC Windows 包 + Android APK**（两条预设，见 `design/MOBILE.md`） |
-| `export_presets.cfg` | **已入库**：`Windows Desktop` + `Android` 两条 |
-| Node | **有**：`C:\Program Files\nodejs\node.exe`，v24.19.0 |
-| npm / npx / corepack | **没有**：该安装里只有 `node.exe`（`node_modules\` 只有 tripo-cli），无 shim → 不能直接 `npm i -g` |
-| 便携 npm | **已装**：`.tools\npm\package`（npm 12.2.3），`.tools/` 不入库 |
-| `taptap-cli` | **已装（便携）**：`2026.11.24` / `contract 3`，在 `.tools\npm-global`（含 `taptap-cli.cmd`） |
-| `doctor` | **八项全 pass**（2026-11-26 登录后实测；含 `config` / `credentials` / `identity`） |
-| Skills | **16 个内置**（`skills list`），随 CLI 版本绑定，不需要另装 |
+| 游戏形态 | Godot 4.7 · **Android APK 为主包（TapTap 首发）+ Windows 包为辅**（见 `design/MOBILE.md`） |
+| Node / npm | **全局可用**：Node 22 + npm 10，不再需要 `.tools\npm` 便携前缀 |
+| `taptap-cli` | **全局安装 `2026.12.7`**：`npm i -g @taptap/cli --registry=https://registry.npmjs.org/`，命令名 `taptap-cli` |
 | TapTap 开发者登录 | **已登录**：厂商 `starxin的工作室`（`489018`）；详见 §2.1 |
+| Skills | 19 个内置（随 CLI 版本绑定），`taptap-cli skills list` 为准 |
+| 商店物料 | `store/taptap/`：512 图标 + 6 张真实游戏截图（×5 整数放大到 1920×1080），由 `tools/taptap_store_build.py` 生成 |
+| 发布预检 | `python tools/taptap_preflight.py`：CLI、绑定、物料、APK、服务端就绪度一次查完（只读） |
 | TapDB | 客户端直连代码已完成；缺 ClientID、后台事件登记、导出包实测（见 `design/ANALYTICS.md`） |
 | 版号/资质 | **已实测试算**：版号 `optional`，必交隐私/防沉迷/AI 声明/适龄 → 见 `design/RELEASE_FEASIBILITY.md` |
+
+以下为 2026-11-26 的便携安装记录，留作无全局 npm 的机器参考：
 
 **怎么跑起来（每个新 shell 先加 PATH，本机没有全局 npm 前缀）**：
 
@@ -76,6 +76,16 @@ node D:\Downloads\残余信号\.tools\npm\package\bin\npm-cli.js install -g '@ta
 > 也就是说：一个刚建好的 PC 游戏 draft，离提审差 **8 个必填素材/字段 + 资质六问 + 适龄分级**。
 > 残余信号建完后大概率是同一份清单，可以直接按它准备素材（图标 512×512 方图、cover/banner、
 > 至少 3 张截图、Windows 防沉迷状态、推广素材类型）。
+
+### 2.2 手游优先的接入点（2026-12-09 实测）
+
+- **命令名有变**：新版 CLI 里发布相关命令是 `app create` / `app create-draft`、`app +readiness`、`app analyze-status`、`app +bind-project`、`development integrate|build|docs`；以 `taptap-cli app --help` 为准。
+- **项目绑定**：`taptap-cli app +bind-project --dev-id 489018 --app-id <appId> --package-type apk` 会在仓库写入 `.taptap/project.json`（只存非机密 ID）。必须在应用创建并确认后执行。
+- **生态能力边界**：`development integrate cloud-save|vibrate|share|leaderboard|ads` 的接口全部只适用于 **TapTap 小游戏（H5）**。本作是 Godot 原生 APK：云存档、分享、排行榜接不上；振动已用 Godot 原生 `Input.vibrate_handheld()` 实现并按同一规范约束（分级、限频、可关）。
+- **APK 路线的接入点**：商店资料与素材、包体上传与自测二维码、资质、玩家评价查询与官方回复、经营数据。
+- **创建预览**：`{"title":"残余信号 Residual Signal","category":"adventure","developer_role":"developer","package_type":"apk","age_rating":16}`。`package_type` 创建后不可更改；PC 包后续按同一应用的附加包体规划。
+- **本地物料规则**：游戏截图只取真实游戏帧，`tools/taptap_store_build.py` 在源帧缺失时直接失败；精确规格以 `taptap-cli app get-module` 当次返回的 `image_spec` 为准，不套用固定尺寸表。
+- **预检顺序**：`python tools/taptap_preflight.py` → 处理列出的缺口 → 写操作逐条 `--dry-run` 后再确认。
 
 ## 3. 安装 CLI 与 Skills
 
@@ -242,9 +252,10 @@ taptap-cli app submit-review --dev-id <developerId> --app-id <appId> \
    `感染之夜`（`appId 991852`，未发布，与本项目无关）→ **残余信号还没有 app**。
    要么 `app create` 建新 draft（写操作，先 `--dry-run`，字段见 `schema app create`），
    要么先确认要在哪个厂商/游戏下发。登录态见 §2.1。
-3. ~~给 Godot 配 Windows 导出预设~~ **已完成**：`export_presets.cfg` 有 Windows + Android 两条；
-   手机包已产出（`build/android/ResidualSignal-release.apk`，见 `design/MOBILE.md`）。
-   **剩**：真机自测三局（本机无设备）、应用图标（现在还是 Godot 默认图）。
+3. ~~给 Godot 配导出预设与应用图标~~ **已完成**：`export_presets.cfg` 有 Windows + Android 两条；
+   手机包已产出（`build/android/ResidualSignal-release.apk`，见 `design/MOBILE.md`）；应用图标由 `tools/icon_build.py` 生成
+   （启动器 192、自适应前景/背景 432、商店 512 同源）。
+   **剩**：用最新代码重新导出 release 包、真机自测三局（本机无设备）。
 4. 填 `config/analytics.json` 的 TapDB ClientID，在 TapDB 后台登记 `data/analytics/events.json` 的事件与属性。
 5. 导出包实机验证埋点（同意/拒绝/离线补发），再看 TapDB「上报明细」。
 6. 按第 4 节上传包体、补资料（`app save-changes`）、开测试计划，最后走提审三步。

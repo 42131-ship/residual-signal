@@ -541,6 +541,8 @@ func _on_pressed(id: String) -> void:
 		_apply_rects()
 		last_emitted = id
 		emitted.emit(id)
+		# 攻击/奔跑按下时轻振一下确认手感（限频在 MobileSupport 里，连点不会连振）。
+		MobileSupport.haptic("light")
 		return
 	# 搜：既要有真按键事件（走廊靠它起手开搜/开关门），又要一直按住（搜索进度靠 pickup 状态推进）。
 	# 以前只有一次 tap，按下和松开在同一帧，「按住的搜索」在手机上永远走不完。

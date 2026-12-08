@@ -38,8 +38,54 @@ func _run() -> void:
 	await _check_search_hold()
 	_check_joystick()
 	_check_menu()
+	_check_haptics()
 	var contrast := _check_contrast()
 	_finish(report, contrast)
+
+
+## 振动反馈契约（2026-12-09）：分级毫秒、限频、开关可持久化；全程走测试桩，不碰真硬件。
+func _check_haptics() -> void:
+	MobileSupport.test_prefs_path = "user://prefs_touch_test.json"
+	MobileSupport.reset_for_test()
+	var fired: Array[int] = []
+	var sink := func(ms: int) -> void:
+		fired.append(ms)
+	MobileSupport.test_force_device = true
+	MobileSupport.test_sink = sink
+
+	_check(MobileSupport.haptics_enabled(), "haptics must default to on")
+	_check(MobileSupport.haptic("light"), "light haptic must fire")
+	_check(fired == [15], "light haptic must be 15ms, got %s" % str(fired))
+	# 限频：紧接着的第二下被拦下（连点攻击不会变成按摩器）。
+	_check(not MobileSupport.haptic("heavy"), "haptic within gap must be rate limited")
+	_check(fired.size() == 1, "rate limited haptic must not reach the sink")
+	# 关闭后完全不发。
+	_check(MobileSupport.set_haptics_enabled(false), "haptics pref must persist")
+	MobileSupport.reset_for_test()   # 清缓存，强制从磁盘读回
+	_check(not MobileSupport.haptics_enabled(), "haptics pref must round trip through disk")
+	_check(not MobileSupport.haptic("heavy"), "disabled haptics must not fire")
+	_check(fired.size() == 1, "disabled haptics must not reach the sink")
+	# 重新打开，等过限频窗口后 heavy 才发得出去，且是 80ms。
+	MobileSupport.set_haptics_enabled(true)
+	await _haptic_gap()
+	_check(MobileSupport.haptic("heavy"), "heavy haptic must fire after the gap")
+	_check(fired.size() == 2 and fired[1] == 80, "heavy haptic must be 80ms, got %s" % str(fired))
+	# 桌面（未强制设备）永不振动，门禁/编辑器保持静默。
+	MobileSupport.test_force_device = false
+	await _haptic_gap()
+	_check(not MobileSupport.haptic("light"), "desktop must never vibrate")
+	_check(fired.size() == 2, "desktop haptic must not reach the sink")
+	# 未知档位按 light 处理，不能崩。
+	MobileSupport.test_force_device = true
+	await _haptic_gap()
+	_check(MobileSupport.haptic("does_not_exist") and fired[2] == 15, "unknown haptic kind must fall back to light")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(MobileSupport.test_prefs_path))
+	MobileSupport.reset_for_test()
+
+
+## 限频窗口 120ms，等 200ms 再发下一下。
+func _haptic_gap() -> void:
+	await create_timer(0.2).timeout
 
 
 func _bind_actions() -> void:

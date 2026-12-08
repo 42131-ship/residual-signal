@@ -18,6 +18,7 @@ const BG_PATH := "res://art/generated_candidates/maps/menu_bg.png"
 const SCRIM := Color(0.043, 0.067, 0.098, 0.55)
 
 var _index := 0
+var _settings_row := 0        # 设置页光标：0 分析数据 / 1 振动反馈
 var _view := "root"          # root / endings / settings / consent
 var _message := ""
 var _message_frames := 0
@@ -176,16 +177,37 @@ func _render_root() -> void:
 
 
 func _render_settings() -> void:
-	PixelFont.draw(_body_root, "设置 · 隐私", Vector2(16, 12), BRIGHT)
+	PixelFont.draw(_body_root, "设置", Vector2(16, 12), BRIGHT)
 	var status := "开启" if Analytics.has_consent() else "关闭"
 	var state_text := "分析数据：%s" % status
 	if not Analytics.is_available():
 		state_text += "（未配置）"
-	PixelFont.draw(_body_root, state_text, Vector2(16, 44), BRIGHT)
-	var y := 70.0
+	# 第二行：振动反馈开关（手游优先；桌面没有振动硬件，开关照常显示，保持两端一致）。
+	var haptic_text := "振动反馈：%s" % ("开启" if MobileSupport.haptics_enabled() else "关闭")
+	var rows: Array[String] = [state_text, haptic_text]
+	for index in range(rows.size()):
+		var row_y := 44.0 + index * 22.0
+		if index == _settings_row:
+			_add_rect(Vector2(12, row_y - 4), Vector2(200, 18), DIM)
+		PixelFont.draw(_body_root, rows[index], Vector2(16, row_y), BRIGHT)
+	var y := 96.0
 	for line: String in Analytics.privacy_lines():
 		y = _draw_wrapped(_body_root, line, Vector2(16, y), INK, 25, 14.0)
 	_draw_hint("menu_toggle", Vector2(16, 194), INK)
+
+
+## 设置页的开关只有两行：0 分析数据、1 振动反馈。键盘/触屏都走这里，状态只有一份。
+func _toggle_settings_row() -> void:
+	if _settings_row == 0:
+		if Analytics.has_consent():
+			Analytics.revoke_consent()
+		else:
+			Analytics.grant_consent()
+		return
+	var enabled := not MobileSupport.haptics_enabled()
+	MobileSupport.set_haptics_enabled(enabled)
+	# 打开时轻振一下作为确认；关闭时 haptic 自己会被开关拦下，不会「关了还振」。
+	MobileSupport.haptic("light")
 
 
 func _render_consent() -> void:
@@ -299,11 +321,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_consume_input()
 		return
 	if _view == "settings":
-		if event.is_action_pressed("menu_confirm"):
-			if Analytics.has_consent():
-				Analytics.revoke_consent()
-			else:
-				Analytics.grant_consent()
+		if event.is_action_pressed("menu_up"):
+			_settings_row = 0
+			_render()
+		elif event.is_action_pressed("menu_down"):
+			_settings_row = 1
+			_render()
+		elif event.is_action_pressed("menu_confirm"):
+			_toggle_settings_row()
 			_render()
 		_consume_input()
 		return
@@ -336,13 +361,13 @@ func _handle_tap(canvas_point: Vector2) -> void:
 				return
 		return
 	if _view == "settings":
-		if Rect2(12, 36, 200, 24).has_point(point):
-			if Analytics.has_consent():
-				Analytics.revoke_consent()
-			else:
-				Analytics.grant_consent()
-			_render()
-		elif point.y > 180:
+		for row in range(2):
+			if Rect2(12, 40 + row * 22, 200, 22).has_point(point):
+				_settings_row = row
+				_toggle_settings_row()
+				_render()
+				return
+		if point.y > 180:
 			_view = "root"
 			_index = 0
 			_render()

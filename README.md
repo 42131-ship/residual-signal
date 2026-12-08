@@ -6,10 +6,12 @@ Godot **4.7**（GL Compatibility 渲染器）+ GDScript；数据与资产管线�
 
 > **当前状态（2026-12-09）**：两端都能出包 —— Windows exe + Android APK（arm64，release 已签名），
 > **真机跑过整套流程**（`2602BRT18C` / Android 17 / 2772×1280，修掉「按住方向键不动」P0）。
-> 门禁：`pipeline.json` **63 步**、Godot 门禁 **51 条全绿**（约 4 分 06 秒）；数据规则 **48 条** `ERROR 0 · WARN 1 · SKIP 0`
-> （唯一 WARN 是未装 Pillow，R14 降级为尺寸级检查；依赖已写入 `requirements-tools.txt`）。
+> 门禁：`pipeline.json` **63 步**、Godot 门禁 **51 条全绿**；数据规则 **48 条** `ERROR 0 · WARN 0 · SKIP 0`。
 > 机器可读的进度真源是 [`progress.json`](progress.json)（当前 **59%**）。
-> 本次修复：**换楼区块隔离**（加油站不再套用学校区块）、**受击方向提示**（左/右屏幕边缘箭头）、**工具链显式依赖 Pillow**。
+> **平台优先级：首发 TapTap，Android 手游为主、PC 为辅。** `taptap-cli` 已全局安装并登录；
+> 商店物料在 `store/taptap/`，发布前跑 `python tools/taptap_preflight.py`，流程见 [`design/TAPTAP.md`](design/TAPTAP.md)。
+> 本次增量：**换楼区块隔离**（加油站不再套用学校区块）、**受击方向提示**、**分级振动反馈**（设置里可关）、
+> **竞品口碑筛选出的备选项**（[`design/COMP-REVIEW-2026-12-09.md`](design/COMP-REVIEW-2026-12-09.md)）。
 > 下一阶段路线图看 [`design/ROADMAP-2026-12-09.md`](design/ROADMAP-2026-12-09.md)，
 > 最终概念设计看 [`design/concept/FINAL_CONCEPT.svg`](design/concept/FINAL_CONCEPT.svg)，
 > 怎么开工看 [`design/SESSION_HANDOFF.md`](design/SESSION_HANDOFF.md)，

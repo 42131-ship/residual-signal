@@ -1,6 +1,6 @@
 # SESSION HANDOFF · 换会话从这里开始
 
-> 交班时间：2026-12-01 12:00（Asia/Shanghai）。本轮 HEAD 见 `git log -1`。
+> 交班时间：2026-12-09 02:30（Asia/Shanghai）。本轮 HEAD 见 `git log -1`。
 > 进度真源：`../progress.json`；欠账：`TECH_DEBT.md`；方向：`NEXT.md`；手机契约：`MOBILE.md`；
 > 镇定与香烟：`SAN_AND_CIGARETTES.md`；校园图：`CAMPUS_SCHOOL.md`。
 > **本文只讲「接手怎么开工 + 上一轮改了什么 + 下一步做什么」。**
@@ -10,7 +10,9 @@
 ## 1. 一句话现状
 
 Godot 4.7 像素横版生存（384×216 设计空间 / 手机画布 555×256），Android 横屏优先、离线。
-主线闭环、**49 条 Godot 门禁全绿**、48 条数据规则 `ERROR 0`、TapTap CLI 已登录（developerId 489018）。
+主线闭环、**51 条 Godot 门禁全绿**、48 条数据规则 `ERROR 0 · WARN 0`、TapTap CLI 已登录（developerId 489018）。
+**首发平台 = TapTap，形态以 Android 手游为主、PC 为辅**：商店物料已按此产出（`store/taptap/`），
+竞品口碑筛选与可落地备选项见 [`COMP-REVIEW-2026-12-09.md`](COMP-REVIEW-2026-12-09.md)。
 **真机可装可玩**；学校模板是一整张校园图（[`CAMPUS_SCHOOL.md`](CAMPUS_SCHOOL.md)），
 开场是七拍过场（铃 → 鸟瞰 → 厕所 → 警铃 → 两人走 → 他走出 → 走廊熄灯），
 搜索是按住动作、感染体各守一段走廊，**镇定（san）与香烟**已接进玩法（[`SAN_AND_CIGARETTES.md`](SAN_AND_CIGARETTES.md)）。
@@ -75,9 +77,8 @@ const WALK_TOP := 128.0 / WALK_BOTTOM := 216.0 / WALK_LEFT := 14.0 / WALK_RIGHT 
 
 ## 3. 已知未决（下一个会话先处理）
 
-1. **战斗仍缺「威胁线索」**：区块拴绳 + 无敌帧之后不会再被围死，但玩家依旧看不到
-   「敌人在哪、朝我来」。MOBILE-REVIEW P0-2 只还了一半（边缘红晕 / 受击方向指示还没做）。
-   **镇定系统已经有「被贴脸会晕」这条线索**，可以顺势把它做成威胁方向指示。
+1. ~~**战斗仍缺「威胁线索」**~~ **2026-12-09 已补受击方向**（左/右边缘红色箭头，0.45s 淡出）与**分级振动**（15/40/80ms、120ms 限频、设置可关）。
+   剩下的只有「声音线索」：6 个音效还没做，是当前 P0 第一项（见 `COMP-REVIEW-2026-12-09.md` OPT-03）。
 2. **手机检查面板排版**（MOBILE-REVIEW P0-3）：仍是按 384×216 画的大框，555×256 下偏重。
 3. **镇定还只有一种来源**（香烟）。酒/止痛片/事件（看见尸体、队友死）都还没接；
    也没有戒断——`addiction` 状态已经有壳。
@@ -286,7 +287,50 @@ const WALK_TOP := 128.0 / WALK_BOTTOM := 216.0 / WALK_LEFT := 14.0 / WALK_RIGHT 
 
 全线回归顺带修了两条历史坏步骤：`pixel-gate` 原命令漏 PNG 参数（一跑就 argparse 退出 2），现固定检查 15 张 stage1 道具图；`style-drift-report` 指向不存在的 `tools/drift_report.py`，且本身是 warn 步骤，已从 pipeline 移除。pipeline 总步数仍为 62。
 
-## 4. 后续路线（当前优先级：结局可达性 > 九块内容 > 容器面板）
+## 3.19 本轮（2026-12-09）：手游优先收束 · 触觉反馈 · TapTap 物料
+
+本轮口径变了：**首发 TapTap，Android 手游为主、PC 为辅**。所有取舍按「小屏 + 触屏 + 离线」重排。
+
+**代码（四处，都有门禁）**
+
+| 改动 | 位置 | 为什么 |
+|---|---|---|
+| 换楼区块隔离 | `corridor.gd::_load_region()` | v3 只把 `region_id` 存进存档，换楼后仍沿用上一块的校园白名单：加油站 `pump/shelf/price_sign/oil_drum` 全被藏掉，HUD 写「加油站 · 西副楼」。现在非 `school` 不再读校园图，`_region` 清空、`_region_id` 仍是 `main_building`（维持 `door-axis` 几何契约） |
+| 受击方向提示 | `corridor.gd`：`_show_hurt_dir()` / `HURT_DIR_SECONDS=0.45` | 评审 P0「掉血像随机惩罚」。攻击信号带来源敌人，搜索被打断时指向最近威胁 |
+| 分级振动 | `mobile_support.gd`：`haptic(kind)`，15/40/80ms，120ms 限频，`user://prefs.json` 持久化 | 手机上唯一的「非视觉」反馈通道；桌面按 `OS.has_feature` 直接返回 false，不误触发 |
+| 设置页双开关 | `main_menu.gd`：`_settings_row`（0 分析数据 / 1 振动反馈） | 原来只有一行隐私开关，键盘与触屏共用同一个处理函数，状态只有一份 |
+
+振动的挂点：受击 `heavy`、威胁唤醒 `medium`、开门 `light`、搜索完成 `light`、触屏按下 `light`。
+
+**门禁**
+
+- `corridor-combat` 新增 3 条受击方向断言；`touch-controls` 新增振动毫秒/限频/未知档位回退/桌面不振动 4 条断言，并用 `test_force_device` + `test_sink` 把硬件隔离掉。
+- 全量 **51/51 ALL PASS**；`TOUCH_OK buttons=7 ... contrast=13.8:1`；`CORRIDOR_COMBAT_OK ...`。
+- 装上 Pillow 13.0 后，`pixel-gate` / `font-coverage` 两条 hard 资产门禁**首次实跑**（此前一直因缺 PIL 无法验证），数据规则从 `WARN 1` 变成 `WARN 0`。
+
+**TapTap 链路（只读探查 + 物料，未做任何写库）**
+
+- CLI：`@taptap/cli` 全局安装成功，版本 `2026.12.7`，**已登录**，厂商 `starxin的工作室`（489018）。
+- **「感染之夜」（appId 991852）与本项目无关**（仓库自己的 `TAPTAP.md` 早就写了这句），`残余信号` 目前**还没有自己的应用草稿**。创建属于写操作，已备好 dry-run 预览（`.tools/create-dryrun.json`：名称「残余信号 Residual Signal」、冒险、APK、适龄 16），**等你点头才执行**。
+- CLI 实测边界：云存档/振动/分享/排行榜 SDK **只适用于 TapTap 小游戏（H5）**；本作是 Godot 原生 APK，接不上 → 振动改用 Godot 原生接口，云存档改用离线存档码（OPT-06）。
+- 新增 `tools/taptap_store_build.py`：只拿真实游戏帧，512×512 商店图标（`tools/icon_build.py` 补的）+ 6 张 1920×1080 截图（384×216 整 5 倍放大，不变形）。产物在 `store/taptap/`（含 `.gdignore`，不进 Godot 导入）。
+- 新增 `tools/taptap_preflight.py`：上架前自检（图标尺寸、截图数量与分辨率、包体、版本号、隐私文案、适龄字段），`--no-remote` 可离线跑。
+- 文档：新增 `COMP-REVIEW-2026-12-09.md`（12 款同类的高分/低分玩家原话 → 7 条模式 → 15 条备选项 + 4 条明确不做）；`ROADMAP-2026-12-09.md` 按手游优先重排为 P0 稳定 → P1 同伴/终局 → P2 内容 → P3 发行。
+
+**这一轮没做的**（别以为是漏了）：声音、触控自定义、存档码、宽松模式、NPC 同伴——全部在 `COMP-REVIEW-2026-12-09.md` 的 B/C 组里排着，等 P0 收尾。
+
+## 4. 后续路线（当前优先级：手游 P0 收尾 > 同伴与终局 > 九块内容）
+
+> 完整验收表见 [`ROADMAP-2026-12-09.md`](ROADMAP-2026-12-09.md)；备选项来源见 [`COMP-REVIEW-2026-12-09.md`](COMP-REVIEW-2026-12-09.md)。
+
+### 4.0 下一会话第一件事（按顺序）
+
+1. **声音线索**（OPT-03）：6 个音效 + 距离/方位衰减。这是「威胁方向」剩下的一半，也是同类被夸最多的那件事。
+2. **触控自定义**（OPT-04）：三档按键大小 + 跟随摇杆 + 布局存本机。手游差评头号来源（M2）。
+3. **真机三局**：新游戏 → 搜刮 → 战斗 → 出门 → 结算，结果写回 `MOBILE-REVIEW.md`。
+4. 上面三条都绿了，再开 P1 同伴与终局（`progress.json` 的 `next_focus` 仍是这条主线）。
+
+
 
 ### 4.1 区块 = 房间（**第一刀已落 2026-12-08**：敌人数量/落点/房间名/HUD 地名跟着区块走；容器与道具还是整栋楼一套，是下一刀）
 - `corridor.gd` 加 `_current_region`：房间的参数（props / 敌人 / 容器 / 灯光档）全从

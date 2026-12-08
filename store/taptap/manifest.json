@@ -1,0 +1,90 @@
+{
+  "generated_at": "2026-12-09",
+  "rule": "截图只取真实游戏帧，×5 整数放大；替换或重排请改 SHOTS 后重新生成",
+  "items": [
+    {
+      "field": "icon",
+      "file": "icon_512.png",
+      "size": [
+        512,
+        512
+      ],
+      "bytes": 2095,
+      "sha256": "0dbb96fae0000bd6db6f527d0f8992e521732c340a5d20854d46bb3b75695d68",
+      "source": "tools/icon_build.py（32×32 手排 ×16）",
+      "note": "候选图；未加圆角"
+    },
+    {
+      "field": "screenshot_atmosphere",
+      "file": "screenshots/atmosphere.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 84631,
+      "sha256": "dc6dc5cc622cabfc48b508419178555c6eef6bb0bc521645267829c5e45ba54c",
+      "source": "play_20261209/23_gas_station_lit.png",
+      "note": "加油站：手电光锥与主题道具（换楼后）"
+    },
+    {
+      "field": "screenshot_corridor",
+      "file": "screenshots/corridor.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 31977,
+      "sha256": "86a18042a69529f612a99f7319e30dd49695810c59a085dfd8c1b57d2f6dc2b1",
+      "source": "play_20261209/14_zone_c.png",
+      "note": "学校走廊 C 区：感染体逼近与威胁提示"
+    },
+    {
+      "field": "screenshot_search",
+      "file": "screenshots/search.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 18618,
+      "sha256": "54ee5cfa0ffef3bc6189e9d6c592356fac61394900cbaeb005eba16ce440f1ee",
+      "source": "play_20261209/03_searching_locker.png",
+      "note": "搜索储物柜：按住推进，产生噪声"
+    },
+    {
+      "field": "screenshot_door",
+      "file": "screenshots/door.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 19336,
+      "sha256": "68d4065e814769086dd536e50ad70f81c8c2ed073bfa9254c07051fa48e35e16",
+      "source": "play_20261209/07_door_ab_closed.png",
+      "note": "隔断门：开关门决定能不能甩掉追兵"
+    },
+    {
+      "field": "screenshot_travel",
+      "file": "screenshots/travel.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 52346,
+      "sha256": "83dfd8a059c4eadaf95c25bc5c688dceca729121b7aa09029e3867acc471acd0",
+      "source": "play_20261209/18_travel_map.png",
+      "note": "出行图：每天选一栋楼"
+    },
+    {
+      "field": "screenshot_settings",
+      "file": "screenshots/settings.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 36558,
+      "sha256": "d6c91cacc8ea6b246aa1f80782fb43c5ffec6413c4a9182f3609c77643c57673",
+      "source": "play_20261209/26_settings_haptics.png",
+      "note": "设置：分析数据与振动反馈开关"
+    }
+  ]
+}

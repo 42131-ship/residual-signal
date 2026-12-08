@@ -418,6 +418,7 @@ func _maybe_wake_threat() -> void:
 		return
 	_threat_woken = true
 	_toast_combat("走廊深处传来拖拽声")
+	MobileSupport.haptic("medium")
 	_emit_noise(3)
 
 
@@ -1208,6 +1209,7 @@ func _toggle_door(index: int) -> void:
 	if bool(door["locked"]):
 		if not (_inventory.has("keys") or _is_melee_equipped()):
 			_door_toast("锁着，需要钥匙或撬棍")
+			MobileSupport.haptic("light")
 			return
 		door["locked"] = false
 		door["open"] = true
@@ -1226,6 +1228,7 @@ func _toggle_door(index: int) -> void:
 	_apply_door_state(index)
 	if not toast.is_empty():
 		_door_toast(toast)
+	MobileSupport.haptic("light")
 	# v3：门状态属于一局状态，换区块回来不能重置。
 	_persist_run()
 
@@ -1796,6 +1799,7 @@ func _finish_search() -> void:
 	_player._movement_locked = false
 	_refresh_search_progress()
 	_search_container(id)
+	MobileSupport.haptic("light")
 	# P0-4：搜过一个柜子 = 第二步引导完成
 	_tutorial_advance(_tutorial.note_search() if _tutorial != null else false)
 	# 搜索要花时间：这段时间里伤口在流血、感染在恶化。
@@ -2618,6 +2622,7 @@ func _on_enemy_attacked(damage: int, source: Enemy = null) -> void:
 	var stage := _status.apply("wound")
 	_player_hurt_t = 0.22
 	_show_hurt_dir(source)
+	MobileSupport.haptic("heavy")
 	_toast_combat("你被感染体抓伤了（伤口 %d）" % stage)
 	_refresh_hud_stats()
 
