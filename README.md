@@ -6,13 +6,14 @@ Godot **4.7**（GL Compatibility 渲染器）+ GDScript；数据与资产管线�
 
 > **当前状态（2026-12-09）**：两端都能出包 —— Windows exe + Android APK（arm64，release 已签名），
 > **真机跑过整套流程**（`2602BRT18C` / Android 17 / 2772×1280，修掉「按住方向键不动」P0）。
-> 门禁：`pipeline.json` **66 步**、Godot 门禁 **53 条全绿**；数据规则 **48 条** `ERROR 0 · WARN 0 · SKIP 0`。
+> 门禁：`pipeline.json` **67 步**、Godot 门禁 **54 条全绿**；数据规则 **48 条** `ERROR 0 · WARN 0 · SKIP 0`。
 > 机器可读的进度真源是 [`progress.json`](progress.json)（当前 **59%**）。
 > **平台优先级：首发 TapTap，Android 手游为主、PC 为辅。** `taptap-cli` 已全局安装并登录；
 > 商店物料在 `store/taptap/`，发布前跑 `python tools/taptap_preflight.py`，流程见 [`design/TAPTAP.md`](design/TAPTAP.md)。
 > 本次增量：**换楼区块隔离**（加油站不再套用学校区块）、**受击方向提示**、**分级振动反馈**（设置里可关）、
 > **6 个定位音效**（脚步 / 嘶吼 / 开门 / 搜索 / 受击 / 房间底噪；单声道 + 左右 + 远近三档 + 楼层低通，设置里可静音）、
 > **宽松模式**（设置里可开；只放宽无敌帧/攻击冷却/追击速度，伤害与数量不变）、
+> **离线存档码**（设置 → 存档码：复制本局 / 从剪贴板导入，CRC32 校验，不依赖服务器）、
 > **竞品口碑筛选出的备选项**（[`design/COMP-REVIEW-2026-12-09.md`](design/COMP-REVIEW-2026-12-09.md)）。
 > 下一阶段路线图看 [`design/ROADMAP-2026-12-09.md`](design/ROADMAP-2026-12-09.md)，
 > 最终概念设计看 [`design/concept/FINAL_CONCEPT.svg`](design/concept/FINAL_CONCEPT.svg)，

@@ -65,7 +65,7 @@
     "settings_privacy_audio": {
       "status": "partial",
       "pct": 60,
-      "evidence": "main_menu.gd 已有设置页 + 隐私同意（MENU_OK settings=yes）；2026-12-09 设置页加到四行：分析数据 / 振动反馈 / 声音 / 宽松模式。振动走 MobileSupport（受击 80 / 威胁 40 / 交互 15ms，限频 120ms）；**同日补齐 6 个定位音效**（tools/audio_build.py 合成单声道 22050Hz/16bit；game/runtime/audio_director.gd 负责左右/远近/楼层低通，静音开关落盘，audio 门禁覆盖）；**宽松模式**（game/runtime/difficulty.gd：无敌帧 0.7→1.0s、攻击冷却 1.2→1.7s、追击 ×0.85，默认关闭，assist 门禁断言两套参数且伤害/血量不变）；仍缺崩溃 opt-in"
+      "evidence": "main_menu.gd 已有设置页 + 隐私同意（MENU_OK settings=yes）；2026-12-09 设置页加到四行：分析数据 / 振动反馈 / 声音 / 宽松模式。振动走 MobileSupport（受击 80 / 威胁 40 / 交互 15ms，限频 120ms）；**同日补齐 6 个定位音效**（tools/audio_build.py 合成单声道 22050Hz/16bit；game/runtime/audio_director.gd 负责左右/远近/楼层低通，静音开关落盘，audio 门禁覆盖）；**宽松模式**（game/runtime/difficulty.gd：无敌帧 0.7→1.0s、攻击冷却 1.2→1.7s、追击 ×0.85，默认关闭，assist 门禁断言两套参数且伤害/血量不变）；仍缺崩溃 opt-in；存档码（SaveCode 编解码 + 设置第五行复制/导入）同日落地"
     },
     "closed_test_package": {
       "status": "not_started",
@@ -74,9 +74,9 @@
     }
   },
   "gates": {
-    "pipeline_steps": 66,
-    "godot_gates": 53,
-    "green": 53,
+    "pipeline_steps": 67,
+    "godot_gates": 54,
+    "green": 54,
     "broken": [],
     "last_run": "2026-12-09",
     "wall_clock_seconds": 194

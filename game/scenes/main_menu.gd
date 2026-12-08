@@ -18,7 +18,9 @@ const BG_PATH := "res://art/generated_candidates/maps/menu_bg.png"
 const SCRIM := Color(0.043, 0.067, 0.098, 0.55)
 
 var _index := 0
-var _settings_row := 0        # 设置页光标：0 分析数据 / 1 振动反馈 / 2 声音 / 3 宽松模式
+var _settings_row := 0        # 设置页光标：0 分析数据 / 1 振动反馈 / 2 声音 / 3 宽松模式 / 4 存档码
+var _savecode_row := 0        # 存档码页光标：0 复制 / 1 从剪贴板导入
+var _savecode_message := ""   # 存档码页的结果提示（成功/失败都写在这里，不静默）
 var _view := "root"          # root / endings / settings / consent
 var _message := ""
 var _message_frames := 0
@@ -156,6 +158,9 @@ func _render() -> void:
 	if _view == "consent":
 		_render_consent()
 		return
+	if _view == "savecode":
+		_render_savecode()
+		return
 	_render_root()
 
 
@@ -188,19 +193,22 @@ func _render_settings() -> void:
 	var audio_text := "声音：%s" % ("关闭" if AudioDirector.muted() else "开启")
 	# 第四行：宽松模式（OPT-07）。只放宽反应时间，不改世界规则。
 	var assist_text := "宽松模式：%s" % ("开启" if Difficulty.assist_enabled() else "关闭")
-	var rows: Array[String] = [state_text, haptic_text, audio_text, assist_text]
+	# 第五行：存档码（OPT-06）。换机/清数据后靠一段文本把这一局带回来。
+	var rows: Array[String] = [state_text, haptic_text, audio_text, assist_text, "存档码…"]
 	for index in range(rows.size()):
 		var row_y := 44.0 + index * 22.0
 		if index == _settings_row:
 			_add_rect(Vector2(12, row_y - 4), Vector2(200, 18), DIM)
 		PixelFont.draw(_body_root, rows[index], Vector2(16, row_y), BRIGHT)
-	var y := 124.0
-	for line: String in Analytics.privacy_lines():
-		y = _draw_wrapped(_body_root, line, Vector2(16, y), INK, 25, 14.0)
+	# 隐私说明只留首行（全文在「隐私与数据」同意页），否则五行开关会把它压到屏幕外。
+	var privacy: Array = Analytics.privacy_lines()
+	var y := 152.0
+	if not privacy.is_empty():
+		_draw_wrapped(_body_root, str(privacy[0]), Vector2(16, y), INK, 25, 14.0)
 	_draw_hint("menu_toggle", Vector2(16, 194), INK)
 
 
-## 设置页的开关共四行：0 分析数据、1 振动反馈、2 声音、3 宽松模式。键盘/触屏都走这里，状态只有一份。
+## 设置页的开关共五行：0 分析数据、1 振动反馈、2 声音、3 宽松模式、4 存档码（打开子页）。
 func _toggle_settings_row() -> void:
 	if _settings_row == 0:
 		if Analytics.has_consent():
@@ -217,6 +225,12 @@ func _toggle_settings_row() -> void:
 		return
 	if _settings_row == 3:
 		Difficulty.set_assist_enabled(not Difficulty.assist_enabled())
+		return
+	if _settings_row == 4:
+		_savecode_row = 0
+		_savecode_message = ""
+		_view = "savecode"
+		_render()
 		return
 	var enabled := not MobileSupport.haptics_enabled()
 	MobileSupport.set_haptics_enabled(enabled)
@@ -237,6 +251,52 @@ func _render_consent() -> void:
 		PixelFont.draw(_item_root, options[index], Vector2(20, option_y),
 			BRIGHT if index == _index else INK)
 	_draw_hint("menu_list", Vector2(16, 194), INK)
+
+
+## 存档码页（OPT-06）：只做两件事 —— 复制本局、从剪贴板导入。
+## 不做云同步：云存档要服务器/ICP/防沉迷，离线单机不背这个成本。
+func _render_savecode() -> void:
+	PixelFont.draw(_body_root, "存档码", Vector2(16, 12), BRIGHT)
+	PixelFont.draw(_body_root, "换机或清数据后，用这段文本把这一局带回来", Vector2(16, 30), INK)
+	var options := ["复制本局存档码", "从剪贴板导入"]
+	for index in range(options.size()):
+		var option_y := 56 + index * 22
+		if index == _savecode_row:
+			_add_rect(Vector2(12, option_y - 4), Vector2(200, 18), DIM)
+		PixelFont.draw(_item_root, options[index], Vector2(20, option_y),
+			BRIGHT if index == _savecode_row else INK)
+	if not _savecode_message.is_empty():
+		_draw_wrapped(_body_root, _savecode_message, Vector2(16, 116), BRIGHT, 25, 14.0)
+	_draw_hint("menu_list", Vector2(16, 194), INK)
+
+
+## 复制 / 导入。失败也要说话：静默失败会让玩家以为存档已经带上了。
+func _apply_savecode_option() -> void:
+	if _savecode_row == 0:
+		var payload: Variant = SaveStore.read()
+		if not (payload is Dictionary):
+			_savecode_message = "还没有可导出的存档：先开一局再回来"
+		else:
+			var code := SaveCode.encode(payload as Dictionary)
+			DisplayServer.clipboard_set(code)
+			_savecode_message = "已复制到剪贴板（%d 字符），粘到备忘录或发给自己" % code.length()
+		MobileSupport.haptic("light")
+	else:
+		var code := DisplayServer.clipboard_get()
+		var result := SaveCode.decode(code)
+		if not bool(result.get("ok", false)):
+			_savecode_message = "导入失败：%s" % str(result.get("error", "存档码无效"))
+		elif not SaveStore.write(result["payload"] as Dictionary):
+			_savecode_message = "导入失败：写存档没有成功（磁盘只读？）"
+		else:
+			# 立刻让主菜单指向导入的这一局；「继续」就能直接进去。
+			var restored := RunState.load_saved()
+			if restored != null:
+				RunState.current = restored
+				_run = restored
+			_savecode_message = "导入成功：返回主菜单点「继续」即可"
+		MobileSupport.haptic("light")
+	_render()
 
 
 ## 按固定字宽折行（中文等宽，简单可靠；不做词边界）。
@@ -336,14 +396,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _view == "settings":
 		if event.is_action_pressed("menu_up"):
-			_settings_row = clampi(_settings_row - 1, 0, 3)
+			_settings_row = clampi(_settings_row - 1, 0, 4)
 			_render()
 		elif event.is_action_pressed("menu_down"):
-			_settings_row = clampi(_settings_row + 1, 0, 3)
+			_settings_row = clampi(_settings_row + 1, 0, 4)
 			_render()
 		elif event.is_action_pressed("menu_confirm"):
 			_toggle_settings_row()
 			_render()
+		_consume_input()
+		return
+	if _view == "savecode":
+		if event.is_action_pressed("menu_up"):
+			_savecode_row = clampi(_savecode_row - 1, 0, 1)
+			_render()
+		elif event.is_action_pressed("menu_down"):
+			_savecode_row = clampi(_savecode_row + 1, 0, 1)
+			_render()
+		elif event.is_action_pressed("menu_confirm"):
+			_apply_savecode_option()
 		_consume_input()
 		return
 	if _view != "root":
@@ -374,8 +445,20 @@ func _handle_tap(canvas_point: Vector2) -> void:
 				confirm()
 				return
 		return
+	if _view == "savecode":
+		for index in range(2):
+			var option_y := 56 + index * 22
+			if Rect2(12, option_y - 4, 200, 20).has_point(point):
+				_savecode_row = index
+				_apply_savecode_option()
+				return
+		if point.y > 180:
+			_view = "root"
+			_index = 0
+			_render()
+		return
 	if _view == "settings":
-		for row in range(4):
+		for row in range(5):
 			if Rect2(12, 40 + row * 22, 200, 22).has_point(point):
 				_settings_row = row
 				_toggle_settings_row()
