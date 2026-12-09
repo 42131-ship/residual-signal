@@ -21,10 +21,10 @@
         1920,
         1080
       ],
-      "bytes": 156823,
-      "sha256": "740d90eead71cba57fb75d4a54633bdfaac735aa93a3b61b56b2f8a68a58bed8",
-      "source": "build/device/make_banner.py（真实游戏帧 atmosphere.png 合成标题）",
-      "note": "横版宣传图 16:9；已上传服务端"
+      "bytes": 700251,
+      "sha256": "8313a55410edeab018dd9c5f2505f7c6826ca436c0d95cdc74c472b765085260",
+      "source": "AI 生成像素 key art（去水印）+ 仅完整标题，无副标/标语",
+      "note": "横版宣传图 16:9；已过内容预审，已上传服务端"
     },
     {
       "field": "screenshot_atmosphere",
