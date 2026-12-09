@@ -74,9 +74,9 @@
     }
   },
   "gates": {
-    "pipeline_steps": 67,
-    "godot_gates": 54,
-    "green": 54,
+    "pipeline_steps": 68,
+    "godot_gates": 55,
+    "green": 55,
     "broken": [],
     "last_run": "2026-12-09",
     "wall_clock_seconds": 194

@@ -419,6 +419,18 @@ func _ready() -> void:
 	_consume_pending_report()
 
 
+## 安卓返回键（2026-12-09 实机踩到）：走廊里按返回会把整个进程退掉，一局直接没了。
+## 改成「开/关 ≡ 菜单」——想退游戏就走菜单里的「退出」，不会手滑毁档。
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST or _mobile == null:
+		return
+	if _mobile.menu_open():
+		_mobile.close_menu()
+	else:
+		_mobile.open_menu()
+		MobileSupport.haptic("light")
+
+
 ## 主菜单「新游戏」会拿一次开场票；没有票（继续 / 门禁 / 复跑）就一个字都不放。
 ## 过场在走廊里播、不换场景，播完把控制权交回来（见 game/ui/intro_sequence.gd）。
 func _maybe_start_intro() -> void:

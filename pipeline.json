@@ -463,6 +463,13 @@
       "gate": "hard",
       "status": "ready",
       "note": "P0-5/OPT-06：离线存档码编解码往返（含中文/大存档）、换行空格耐受、截断/改位/前缀错/非存档 JSON 一律 CRC32 拒收。"
+    },
+    {
+      "name": "android-back",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/android_back.gd -- ANDROID_BACK",
+      "gate": "hard",
+      "status": "ready",
+      "note": "2026-12-09 实机：走廊按返回会直接退进程。断言返回键只开关 ≡ 菜单、不退出、不释放场景。"
     }
   ],
   "forbidden": [

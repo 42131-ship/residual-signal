@@ -6,7 +6,7 @@ Godot **4.7.2**（GL Compatibility 渲染器）+ GDScript；数据与资产管�
 
 > **当前状态（2026-12-09）**：两端都能出包 —— Windows exe + Android APK（arm64，release 已签名），
 > **真机跑过整套流程**（`2602BRT18C` / Android 17 / 2772×1280，修掉「按住方向键不动」P0）。
-> 门禁：`pipeline.json` **67 步**、Godot 门禁 **54 条全绿**；数据规则 **48 条** `ERROR 0 · WARN 0 · SKIP 0`。
+> 门禁：`pipeline.json` **68 步**、Godot 门禁 **55 条全绿**；数据规则 **48 条** `ERROR 0 · WARN 0 · SKIP 0`。
 > 机器可读的进度真源是 [`progress.json`](progress.json)（当前 **59%**）。
 > **平台优先级：首发 TapTap，Android 手游为主、PC 为辅。** `taptap-cli` 已全局安装并登录；
 > 商店物料在 `store/taptap/`，发布前跑 `python tools/taptap_preflight.py`，流程见 [`design/TAPTAP.md`](design/TAPTAP.md)。
@@ -17,6 +17,7 @@ Godot **4.7.2**（GL Compatibility 渲染器）+ GDScript；数据与资产管�
 > **触控自定义**（设置 → 触控设置：按键大小三档、摇杆跟随/固定，落本机）、
 > **脱身窗口**（被两只以上贴身时给一次 0.9s 空隙并顶开，20s 冷却，不是永久减伤）、
 > **镇定只按事件扣**（被抓伤 / 某只感染体刚进入 160px / 体力首次跌破 0.35；不再每秒磨）、
+> **安卓返回键不退出**（走廊里按返回只开关 ≡ 菜单，退出走菜单里的「退出」）、
 > **竞品口碑筛选出的备选项**（[`design/COMP-REVIEW-2026-12-09.md`](design/COMP-REVIEW-2026-12-09.md)）。
 > 下一阶段路线图看 [`design/ROADMAP-2026-12-09.md`](design/ROADMAP-2026-12-09.md)，
 > 最终概念设计看 [`design/concept/FINAL_CONCEPT.svg`](design/concept/FINAL_CONCEPT.svg)，

@@ -324,6 +324,14 @@ const WALK_TOP := 128.0 / WALK_BOTTOM := 216.0 / WALK_LEFT := 14.0 / WALK_RIGHT 
 - 新增 `tools/taptap_preflight.py`：上架前自检（图标尺寸、截图数量与分辨率、包体、版本号、隐私文案、适龄字段），`--no-remote` 可离线跑。
 - 文档：新增 `COMP-REVIEW-2026-12-09.md`（12 款同类的高分/低分玩家原话 → 7 条模式 → 15 条备选项 + 4 条明确不做）；`ROADMAP-2026-12-09.md` 按手游优先重排为 P0 稳定 → P1 同伴/终局 → P2 内容 → P3 发行。
 
+**这一版真机实测（2026-12-09，2602BRT18C / Android 17 / 1280×2772）**
+
+- 安装启动正常：主菜单 → 开场 → 走廊 → 背包 → ≡ 菜单 全程无崩溃；SurfaceFlinger 120Hz。
+- 走位用 adb swipe 驱动摇杆：**走位期间 HUD 不再出现「镇定」**（事件制生效，实机确认用户反馈的问题消失）。
+- 踩到并修掉一个 P0：**走廊按返回键直接退进程、一局全没** → 改为只开关 ≡ 菜单（门禁 `android-back`）。
+- 内存：PSS ≈ 314MB / RSS ≈ 455MB（含 120Hz + GL 驱动），P0-6 基线仍需正式记录三局数据。
+- 证据截图与录屏在 `build/device/`（不入库）：`01_menu` / `02_campus` / `03_intro` / `04_gameplay` / `06_bag` / `walk.mp4`。
+
 **包与预检现状（收束时实测）**
 
 - `build/android/ResidualSignal-release.apk` 已用 **4.7.2（与门禁同一引擎）** + JDK17 重新导出并 apksigner 签名：**47.7MB / versionCode 1 / 0.1.0**，
