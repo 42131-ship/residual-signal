@@ -60,6 +60,12 @@ func _ready() -> void:
 	# 主界面不挂游戏触控层：未进游戏前不该露出「背包/≡/蹲下/手电筒/奔跑/攻击」。
 	# 菜单的点选走下面 _input 的按行命中，不需要任何常驻按钮；进游戏后由走廊自己挂。
 	_mobile = null
+	# 安卓返回键（与 corridor 同口径，实机 2026-12-09 复现）：引擎默认 quit_on_go_back=true
+	# 会让「在设置/结局栏/存档码/触控子页按返回」直接杀进程，而不是回上级。先关掉两个开关，
+	# 交给下面 _notification 处理；_exit_tree 再还给引擎。桌面没有 WM_GO_BACK_REQUEST，
+	# 这两行不影响键鼠 / Esc / 窗口关闭。
+	get_tree().auto_accept_quit = false
+	get_tree().quit_on_go_back = false
 	_render()
 
 
@@ -629,3 +635,26 @@ func _consume_input() -> void:
 	var viewport := get_viewport()
 	if viewport != null:
 		viewport.set_input_as_handled()
+
+
+## 安卓返回键：子页（设置/结局栏/存档码/触控/同意）按返回回根菜单；
+## 已在根菜单再按一次 = 退出游戏（安卓标准行为，否则卡在主菜单退不出去）。
+## 桌面不会收到 NOTIFICATION_WM_GO_BACK_REQUEST，所以 Esc 仍走上面 _unhandled_input。
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	if _view != "root":
+		_view = "root"
+		_index = 0
+		_render()
+		MobileSupport.haptic("light")
+	else:
+		get_tree().quit()
+
+
+## 离开主菜单（进游戏）时把「返回=退出」还给引擎，与 corridor._exit_tree 对称。
+func _exit_tree() -> void:
+	var tree := get_tree()
+	if tree != null:
+		tree.auto_accept_quit = true
+		tree.quit_on_go_back = true

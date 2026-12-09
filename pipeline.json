@@ -470,6 +470,13 @@
       "gate": "hard",
       "status": "ready",
       "note": "2026-12-09 实机：走廊按返回会直接退进程。断言返回键只开关 ≡ 菜单、不退出、不释放场景。"
+    },
+    {
+      "name": "menu-back",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --script res://game/tests/menu_back.gd -- MENU-BACK",
+      "gate": "hard",
+      "status": "ready",
+      "note": "2026-12-09 实机：主菜单子页（设置/结局栏/存档码/触控）按返回直接杀进程。断言子页返回回根菜单、不退出、离菜单时还原 quit 开关。"
     }
   ],
   "forbidden": [
