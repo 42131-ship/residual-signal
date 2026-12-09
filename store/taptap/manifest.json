@@ -9,10 +9,22 @@
         512,
         512
       ],
-      "bytes": 2095,
-      "sha256": "0dbb96fae0000bd6db6f527d0f8992e521732c340a5d20854d46bb3b75695d68",
-      "source": "tools/icon_build.py（32×32 手排 ×16）",
-      "note": "候选图；未加圆角"
+      "bytes": 2388,
+      "sha256": "496806a99cb09257a5622b145915854f7cd3847d2473b82749dc14f3ac4af8bf",
+      "source": "tools/icon_build.py（32×32 手排 ×16，加砖缝/溢光/反光/暗角层次）",
+      "note": "商店图标；已上传服务端替换默认图标"
+    },
+    {
+      "field": "banner_4",
+      "file": "banner_4.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "bytes": 156823,
+      "sha256": "740d90eead71cba57fb75d4a54633bdfaac735aa93a3b61b56b2f8a68a58bed8",
+      "source": "build/device/make_banner.py（真实游戏帧 atmosphere.png 合成标题）",
+      "note": "横版宣传图 16:9；已上传服务端"
     },
     {
       "field": "screenshot_atmosphere",
