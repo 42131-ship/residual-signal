@@ -209,17 +209,26 @@ const STATUS_FX_COLORS := {
 ## 搜索时敌人靠到多近算被打断。
 const SEARCH_THREAT_RANGE := 40.0
 ## ── 镇定（san，2026-12-01）────────────────────────────────────────
-## 规则（用户定）：丧尸脚步太多（同屏贴得近）会掉镇定；体力太低也会掉；
-## 掉到阈值以下屏幕开始晕眩；**没有被动回复**，只能靠香烟（或同类镇定物）补回来。
+## 规则（用户定，2026-12-09 修订）：**只在事件发生时扣，不按秒磨**。
+## 旧实现是「感染体在 160px 内就每秒扣」——玩家反馈「走两步就掉，每一步都要算，
+## 太麻烦」。现在改成三个离散事件：
+##   1) 被抓伤：扣一次；
+##   2) 某只感染体「刚进入」160px：每只扣一次，单只冷却 8s（来回走不会反复扣）；
+##   3) 体力首次跌破 0.35：扣一次，回到 0.45 以上才重新武装（迟滞，防抖）。
+## 掉到 SAN_DIZZY 以下开始晕眩；**仍然没有被动回复**，只能靠香烟补回来。
 const SAN_MAX := 1.0
 ## 低于这个值开始晕；晕眩强度 = (阈值 - 当前值) / 阈值，所以 0 时最晕。
 const SAN_DIZZY := 0.35
-## 「同屏脚步声」的判定半径：这个范围内的活体感染体，每只每秒扣一次。
+## 「同屏脚步声」的判定半径：只用来点亮威胁方向提示 + 触发一次「听见」扣值。
 const SAN_ENEMY_RANGE := 160.0
-const SAN_DRAIN_PER_ENEMY := 0.022
-## 体力低于这个值时，每秒额外掉镇定（失血本身就在磨人）。
+## 事件扣值（整套一次围杀最多扣 0.05 + 2×0.03 = 0.11，不会再被走位拖空）。
+const SAN_HIT_DEDUCT := 0.05
+const SAN_SPOT_DEDUCT := 0.03
+const SAN_SPOT_COOLDOWN := 8.0
 const SAN_LOW_HEALTH := 0.35
-const SAN_DRAIN_LOW_HEALTH := 0.03
+const SAN_LOW_HEALTH_DEDUCT := 0.05
+## 体力回到这个值以上，低体力扣值才重新武装（迟滞带 0.35→0.45）。
+const SAN_LOW_HEALTH_REARM := 0.45
 const DIZZY_SHADER := "res://game/shaders/dizzy.gdshader"
 ## 受击无敌帧：一次抓伤之后 0.7s 内不再吃第二下。
 ## 没有它，两只贴脸的感染体会在同一瞬间把 0.3 体力削光（真机 4 秒躺下）。
@@ -277,6 +286,9 @@ var _threat_layer: CanvasLayer
 var _threat_bars: Array[ColorRect] = []
 ## 镇定值 0..1（HUD 里叫「镇定」）；晕眩效果由它驱动。
 var _san := 1.0
+## 事件扣值的簿记：每只感染体上一次「听见」扣值的冷却；低体力扣值是否已武装。
+var _san_spot_cd := {}
+var _san_low_armed := true
 var _dizzy_layer: CanvasLayer
 var _dizzy_mat: ShaderMaterial
 ## 应急灯：CanvasLayer 上的一组小灯（画在压暗层之上，灯灭时才看得见）。
@@ -831,40 +843,68 @@ func _build_dizzy() -> void:
 	_dizzy_layer.add_child(rect)
 
 
-## 每帧按「同屏脚步 + 低体力」磨镇定；不做被动回复（用户定的：必须补镇定值）。
+## 每帧只更新「威胁方向提示」与事件簿记；**不按秒扣镇定**（见 SAN_* 常量注释）。
+## 扣值只发生在三个事件：被抓伤、感染体刚进入 160px（单只 8s 冷却）、体力首次跌破 0.35。
 func _update_san(delta: float) -> void:
 	if _player == null or _dizzy_mat == null:
 		return
 	var before := _san
 	var threats := 0
-	# 顺手算出「最近的活体在哪一侧、有多近」——这是威胁方向提示的输入（和镇定同一套判定）。
+	# 顺手算出「最近的活体在哪一侧、有多近」——这是威胁方向提示的输入。
 	var nearest := INF
 	var nearest_x := 0.0
+	var spotted := 0
 	for enemy: Enemy in _enemies:
 		if enemy == null or not is_instance_valid(enemy) or enemy.dead:
 			continue
+		var key := enemy.get_instance_id()
 		var distance := enemy.global_position.distance_to(_player.global_position)
 		if distance < nearest:
 			nearest = distance
 			nearest_x = enemy.global_position.x
 		if distance <= SAN_ENEMY_RANGE:
 			threats += 1
+			var cd := float(_san_spot_cd.get(key, 0.0))
+			if cd <= 0.0:
+				spotted += 1
+				_san_spot_cd[key] = SAN_SPOT_COOLDOWN
+			else:
+				_san_spot_cd[key] = maxf(0.0, cd - delta)
+	# 冷却到期就清掉，避免长时间跑图后字典越攒越大。
+	if not _san_spot_cd.is_empty():
+		var expired: Array[int] = []
+		for key: int in _san_spot_cd:
+			if float(_san_spot_cd[key]) <= 0.0:
+				expired.append(key)
+		for key: int in expired:
+			_san_spot_cd.erase(key)
+	if spotted > 0:
+		_san -= SAN_SPOT_DEDUCT * float(spotted)
 	if threats > 0:
-		_san -= SAN_DRAIN_PER_ENEMY * float(threats) * delta
 		_threat_side = -1 if nearest_x < _player.global_position.x else 1
 		_threat_strength = clampf(1.0 - nearest / SAN_ENEMY_RANGE, 0.0, 1.0)
 	else:
 		_threat_side = 0
 		_threat_strength = maxf(0.0, _threat_strength - delta * 1.4)
+	# 低体力：只在「刚跌破」时扣一次；回到 0.45 以上才重新武装。
 	if _health < SAN_LOW_HEALTH:
-		_san -= SAN_DRAIN_LOW_HEALTH * delta
+		if _san_low_armed:
+			_san_low_armed = false
+			_san -= SAN_LOW_HEALTH_DEDUCT
+	elif _health >= SAN_LOW_HEALTH_REARM:
+		_san_low_armed = true
 	_san = clampf(_san, 0.0, SAN_MAX)
 	_update_threat_cue()
 	if not is_equal_approx(before, _san):
 		_refresh_dizzy()
-		# HUD 上的「镇定」跟着走，但别每帧重建节点：按 2% 的台阶刷新。
-		if int(before * 50.0) != int(_san * 50.0):
-			_refresh_hud_stats()
+		_refresh_hud_stats()
+
+
+## 单次事件扣镇定（被抓伤等）。统一走这里，保证晕眩与 HUD 同步。
+func _deduct_san(amount: float) -> void:
+	_san = clampf(_san - amount, 0.0, SAN_MAX)
+	_refresh_dizzy()
+	_refresh_hud_stats()
 
 
 ## 晕眩强度：阈值以上为 0，阈值以下线性升到 1（镇定 0 = 最晕）。
@@ -2658,6 +2698,8 @@ func _on_enemy_attacked(damage: int, source: Enemy = null) -> void:
 	MobileSupport.haptic("heavy")
 	# P0-3：受击音不带方位（pan=false）—— 方向由屏幕边缘箭头给，声音只负责「挨了一下」。
 	AudioDirector.play("feedback.death_hit", Vector2.INF, _player.global_position if _player != null else Vector2.ZERO)
+	# 镇定改事件制：被抓伤本身就是一次「吓到」，扣一次而不是每秒磨。
+	_deduct_san(SAN_HIT_DEDUCT)
 	_toast_combat("你被感染体抓伤了（伤口 %d）" % stage)
 	_refresh_hud_stats()
 	_try_escape_window()

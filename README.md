@@ -16,6 +16,7 @@ Godot **4.7.2**（GL Compatibility 渲染器）+ GDScript；数据与资产管�
 > **离线存档码**（设置 → 存档码：复制本局 / 从剪贴板导入，CRC32 校验，不依赖服务器）、
 > **触控自定义**（设置 → 触控设置：按键大小三档、摇杆跟随/固定，落本机）、
 > **脱身窗口**（被两只以上贴身时给一次 0.9s 空隙并顶开，20s 冷却，不是永久减伤）、
+> **镇定只按事件扣**（被抓伤 / 某只感染体刚进入 160px / 体力首次跌破 0.35；不再每秒磨）、
 > **竞品口碑筛选出的备选项**（[`design/COMP-REVIEW-2026-12-09.md`](design/COMP-REVIEW-2026-12-09.md)）。
 > 下一阶段路线图看 [`design/ROADMAP-2026-12-09.md`](design/ROADMAP-2026-12-09.md)，
 > 最终概念设计看 [`design/concept/FINAL_CONCEPT.svg`](design/concept/FINAL_CONCEPT.svg)，

@@ -101,9 +101,12 @@ const WALK_TOP := 128.0 / WALK_BOTTOM := 216.0 / WALK_LEFT := 14.0 / WALK_RIGHT 
 ## 3.6 本轮（2026-12-01）：镇定（san）+ 香烟
 
 规则（用户定）：「同屏丧尸脚步过多 → 屏幕晕眩；体力太低也容易触发；**必须补充镇定值才能恢复**」。
+**2026-12-09 修订**：改为**事件制扣值**（用户反馈「走动就扣、每步都要算」太麻烦）——
+只在 被抓伤 / 某只感染体刚进入 160px（单只 8s 冷却）/ 体力首次跌破 0.35 时扣一次，不再每秒磨。
 
 - `corridor.gd` 顶部一组常量：`SAN_DIZZY=0.35`、`SAN_ENEMY_RANGE=160`、
-  `SAN_DRAIN_PER_ENEMY=0.022/s`、`SAN_LOW_HEALTH=0.35` + `SAN_DRAIN_LOW_HEALTH=0.03/s`；
+  `SAN_HIT_DEDUCT=0.05`、`SAN_SPOT_DEDUCT=0.03`（`SAN_SPOT_COOLDOWN=8s`）、
+  `SAN_LOW_HEALTH=0.35` + `SAN_LOW_HEALTH_DEDUCT=0.05`（`REARM=0.45` 迟滞）；
 - **没有被动回复**：威胁走了只是不再掉，要涨只能抽；
 - `game/shaders/dizzy.gdshader`：横向波纹 + 去饱和 + 暗角 + 双影，`intensity=0` 时与不挂这层一致；
   层号 18（世界/手电之上、HUD 之下）；
