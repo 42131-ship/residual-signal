@@ -35,8 +35,15 @@ func _run() -> void:
 		"a fresh run must start at full composure, got %.2f" % _corridor.san_value())
 	_check(_corridor.dizzy_intensity() == 0.0, "full composure must not blur the screen")
 
-	# ② 两只感染体「刚进入」威胁半径 = 一次事件扣值；之后站着不动不再按秒掉。
+	# ② 感染体「刚进入」威胁半径 = 一次事件扣值；之后站着不动不再按秒掉。
 	# 用户 2026-12-09 反馈：走动就扣太麻烦 —— 这里锁死「只在事件时扣」。
+	# 凑到 6 只同屏：主教学楼实际能刷十几只，验证「同帧发现数封顶 3」——
+	# 不限顶一帧扣 6×0.03=0.18，封顶后必须恰好 3×0.03=0.09，否则密集区直接黑屏。
+	while _corridor._enemies.size() < 6:
+		var extra := Enemy.new()
+		extra.player = player
+		_corridor.add_child(extra)
+		_corridor._enemies.append(extra)
 	_corridor.disarm_enemies()
 	for enemy: Enemy in _corridor._enemies:
 		enemy.global_position = player.global_position + Vector2(40.0, 0.0)
@@ -46,6 +53,8 @@ func _run() -> void:
 	var after_spot: float = _corridor.san_value()
 	_check(after_spot < before - 0.04,
 		"entering the threat radius must deduct once: %.3f -> %.3f" % [before, after_spot])
+	_check(absf((before - after_spot) - 0.09) < 0.005,
+		"6 simultaneous spotters must be capped at 3 (0.09): %.3f deducted" % (before - after_spot))
 	await _wait(120)
 	_check(is_equal_approx(_corridor.san_value(), after_spot),
 		"standing inside the radius must NOT drain per second: %.3f -> %.3f"

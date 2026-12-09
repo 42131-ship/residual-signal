@@ -221,10 +221,14 @@ const SAN_MAX := 1.0
 const SAN_DIZZY := 0.35
 ## 「同屏脚步声」的判定半径：只用来点亮威胁方向提示 + 触发一次「听见」扣值。
 const SAN_ENEMY_RANGE := 160.0
-## 事件扣值（整套一次围杀最多扣 0.05 + 2×0.03 = 0.11，不会再被走位拖空）。
+## 事件扣值。同帧「同时发现」的敌人最多计 SAN_MAX_SPOTTERS 只——主教学楼一屏能
+## 刷十几只，不限顶的话一帧扣 14×0.03=0.42 直接黑屏（实机复现：站桩 30s 镇定 95→5）。
+## 每只仍各自 8s 冷却，所以只是把瞬间伤害摊平，不是削弱单只压力；整套围杀最多
+## 0.05 + 3×0.03 = 0.14。
 const SAN_HIT_DEDUCT := 0.05
 const SAN_SPOT_DEDUCT := 0.03
 const SAN_SPOT_COOLDOWN := 8.0
+const SAN_MAX_SPOTTERS := 3
 const SAN_LOW_HEALTH := 0.35
 const SAN_LOW_HEALTH_DEDUCT := 0.05
 ## 体力回到这个值以上，低体力扣值才重新武装（迟滞带 0.35→0.45）。
@@ -903,7 +907,8 @@ func _update_san(delta: float) -> void:
 		for key: int in expired:
 			_san_spot_cd.erase(key)
 	if spotted > 0:
-		_san -= SAN_SPOT_DEDUCT * float(spotted)
+		# 同帧同时发现的敌人封顶：防止密集敌群一帧把镇定打空（见 SAN_MAX_SPOTTERS）。
+		_san -= SAN_SPOT_DEDUCT * float(min(spotted, SAN_MAX_SPOTTERS))
 	if threats > 0:
 		_threat_side = -1 if nearest_x < _player.global_position.x else 1
 		_threat_strength = clampf(1.0 - nearest / SAN_ENEMY_RANGE, 0.0, 1.0)
