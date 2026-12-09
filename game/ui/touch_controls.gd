@@ -64,6 +64,9 @@ var _search_available := false
 var _run_on := false
 var _gait_index := 0
 var _held: Dictionary = {}
+## 手指正按在某键上（所有 kind 都记）：用于按下高亮反馈。tap 类键不写 _held，
+## 之前 _is_hot 恒 false 导致攻击/手电/背包/菜单按下零反馈——用这个补齐。
+var _pressed: Dictionary = {}
 ## 手指 index -> 按钮 id：按下即响应，抬起按同一 index 释放（不依赖 TouchScreenButton 拾取）
 var _touch_owner: Dictionary = {}
 
@@ -298,13 +301,15 @@ func _draw_visual(node: Node2D, id: String, rect: Rect2) -> void:
 
 
 func _is_hot(id: String) -> bool:
+	# 手指按下的键一律高亮（_pressed）——给玩家清晰的「按到了」反馈；
+	# 跑/蹲/搜再叠加各自的持续态，保证切换后也常亮。
 	if id == "run":
-		return _run_on
+		return _run_on or _pressed.has(id) or _held.has(id)
 	if id == "crouch":
-		return Input.is_action_pressed(&"crouch")
+		return Input.is_action_pressed(&"crouch") or _pressed.has(id)
 	if id == "search":
-		return _search_available
-	return _held.has(id)
+		return _search_available or _pressed.has(id)
+	return _held.has(id) or _pressed.has(id)
 
 
 # ── 浮动摇杆 ───────────────────────────────────────────────
@@ -586,14 +591,15 @@ func _on_pressed(id: String) -> void:
 	var spec: Dictionary = KEYS.get(id, {})
 	if spec.is_empty():
 		return
+	# 所有按键按下都给反馈：高亮（_pressed，随后 _apply_rects 重画）+ 轻振（MobileSupport 限频）。
+	_pressed[id] = true
+	MobileSupport.haptic("light")
 	if spec["kind"] == "hold":
 		Input.action_press(StringName(spec["action"]))
 		_held[id] = spec["action"]
 		_apply_rects()
 		last_emitted = id
 		emitted.emit(id)
-		# 攻击/奔跑按下时轻振一下确认手感（限频在 MobileSupport 里，连点不会连振）。
-		MobileSupport.haptic("light")
 		return
 	# 搜：既要有真按键事件（走廊靠它起手开搜/开关门），又要一直按住（搜索进度靠 pickup 状态推进）。
 	# 以前只有一次 tap，按下和松开在同一帧，「按住的搜索」在手机上永远走不完。
@@ -632,6 +638,7 @@ func _on_pressed(id: String) -> void:
 
 
 func _on_released(id: String) -> void:
+	_pressed.erase(id)
 	var spec: Dictionary = KEYS.get(id, {})
 	if spec.is_empty():
 		return
@@ -775,6 +782,11 @@ func set_dimmed(value: bool) -> void:
 ## 面板开/关：开着时下一次触屏只用来关面板（见 _input）。
 func set_panel_open(value: bool) -> void:
 	_panel_open = value
+	# 面板打开时清掉残留按下态，别留一个高亮键在暗下去的控件层上。
+	if value and not _pressed.is_empty():
+		_pressed.clear()
+		if _buttons_root != null:
+			_apply_rects()
 
 
 func is_panel_open() -> bool:

@@ -38,6 +38,7 @@ func _run() -> void:
 	await _check_search_hold()
 	_check_joystick()
 	_check_menu()
+	_check_press_feedback()
 	_check_haptics()
 	_check_customization()
 	var contrast := _check_contrast()
@@ -207,6 +208,40 @@ func _check_search_hold() -> void:
 	_check(not Input.is_action_pressed("pickup"), "releasing 搜 must release pickup")
 	_check(_layer._held.is_empty(), "held table must forget the search key")
 	_layer.set_search_available(false)
+
+
+## 按下反馈契约：tap 类键（攻击/手电/背包/菜单）按下必须高亮（_is_hot），抬起恢复。
+## 之前这些键不写 _held，_is_hot 恒 false，按下零反馈——实机玩家以为没按到。
+func _check_press_feedback() -> void:
+	for id: String in ["attack", "lamp", "bag"]:
+		_check(not _layer._pressed.has(id), "%s must start unpressed" % id)
+		_check(not _layer._is_hot(id), "%s must not highlight before press" % id)
+		_layer._on_pressed(id)
+		await process_frame
+		_check(_layer._pressed.has(id), "pressing %s must set _pressed" % id)
+		_check(_layer._is_hot(id), "pressing %s must highlight it (clear feedback)" % id)
+		_layer._on_released(id)
+		await process_frame
+		_check(not _layer._pressed.has(id), "releasing %s must clear _pressed" % id)
+		_check(not _layer._is_hot(id), "releasing %s must drop highlight" % id)
+	# menu 键按下也要高亮；测完关掉菜单，别影响后面的检查。
+	_check(not _layer._is_hot("menu"), "menu must not highlight before press")
+	_layer._on_pressed("menu")
+	await process_frame
+	_check(_layer._is_hot("menu"), "pressing menu must highlight it")
+	_layer._on_released("menu")
+	if _layer.menu_open():
+		_layer.close_menu()
+	await process_frame
+	_check(not _layer._is_hot("menu"), "menu highlight must drop after release/close")
+	# 面板打开时必须清掉残留按下态，别留高亮键在暗下去的控件层上。
+	_layer._on_pressed("bag")
+	await process_frame
+	_check(_layer._is_hot("bag"), "bag pressed before panel opens")
+	_layer.set_panel_open(true)
+	await process_frame
+	_check(not _layer._pressed.has("bag"), "opening a panel must clear stale _pressed")
+	_layer.set_panel_open(false)
 
 
 func _check_joystick() -> void:
