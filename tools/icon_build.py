@@ -44,21 +44,42 @@ def draw_icon() -> Image.Image:
     """32×32 手排：黑暗里一扇发暖光的门，门口站着一个人影。
 
     可读性优先：只靠「亮矩形 + 黑剪影」的反差，缩到 48px 也认得出。
+    在此基础上加层次：后墙砖缝 + 暖光溢墙 + 地面反光渐变 + 暗角 + 脚下投影，
+    全部仍只用 master 调色板里的角色色（不引入新色，过 pixelpipe 16 色约束）。
     """
     img = Image.new("RGB", (CELL, CELL), SHADOW)
     d = ImageDraw.Draw(img)
 
-    # 顶部与地面（极暗，只用来分出「房间」）
-    d.rectangle([0, 0, CELL - 1, CELL - 1], fill=SHADOW)
+    # 后墙：WALL 色带做出房间进深，砖缝只留两条横线（多了缩到 48px 会糊成噪点）
+    d.rectangle([0, 0, CELL - 1, 26], fill=SHADOW)
+    d.rectangle([1, 1, 30, 25], fill=WALL)
+    d.line([(1, 6), (30, 6)], fill=SHADOW)
+    d.line([(1, 17), (30, 17)], fill=SHADOW)
+    # 暗角：四角压到 VOID，把视线聚向中间的门
+    for box in [(0, 0, 3, 3), (28, 0, 31, 3), (0, 22, 3, 25), (28, 22, 31, 25)]:
+        d.rectangle(box, fill=VOID)
+
+    # 地面 + 一条远处砖缝
     d.rectangle([0, 27, CELL - 1, CELL - 1], fill=FLOOR)
+    d.line([(0, 30), (31, 30)], fill=SHADOW)
 
-    # 门洞：暖光从里面透出来
-    d.rectangle([9, 5, 22, 26], fill=GREY)          # 门框
+    # 暖光溢到墙上：门框四周一圈 WARM_DIM，像光从门缝漏进黑暗房间
+    d.rectangle([6, 3, 25, 4], fill=WARM_DIM)
+    d.rectangle([6, 25, 25, 25], fill=WARM_DIM)
+    d.rectangle([6, 5, 6, 24], fill=WARM_DIM)
+    d.rectangle([25, 5, 25, 24], fill=WARM_DIM)
+
+    # 门洞：GREY 外框，内圈 WALL 做 recess 进深，再暖光（右侧更亮，光源在右）
+    d.rectangle([8, 4, 23, 27], fill=GREY)          # 门框
+    d.rectangle([9, 5, 22, 26], fill=WALL)          # 框内阴影
     d.rectangle([10, 6, 21, 25], fill=WARM_DIM)     # 门洞暗部
-    d.rectangle([11, 7, 20, 25], fill=WARM)         # 门洞亮部
+    d.rectangle([11, 7, 21, 25], fill=WARM)         # 门洞亮部
+    d.rectangle([11, 6, 20, 6], fill=WARM)          # 顶
 
-    # 光在地面上的反光（一条，不做渐变）
-    d.rectangle([10, 26, 21, 27], fill=WARM_DIM)
+    # 地面反光：紧贴门槛最亮，向外两排衰减
+    d.rectangle([10, 26, 21, 26], fill=WARM)
+    d.rectangle([9, 27, 22, 27], fill=WARM_DIM)
+    d.rectangle([8, 28, 23, 28], fill=SHADOW)
 
     # 人影：细长剪影，头/肩/躯干/腿各留一处收分，缩到 48px 也认得出是人
     d.rectangle([15, 9, 16, 11], fill=VOID)         # 头
@@ -69,6 +90,8 @@ def draw_icon() -> Image.Image:
     d.rectangle([14, 20, 17, 20], fill=VOID)        # 胯
     d.rectangle([14, 21, 14, 25], fill=VOID)        # 左腿
     d.rectangle([17, 21, 17, 25], fill=VOID)        # 右腿
+    # 脚下投影，把人「钉」在地面上
+    d.rectangle([13, 26, 18, 26], fill=VOID)
 
     return img
 
