@@ -408,8 +408,10 @@ func _ready() -> void:
 		AudioDirector.play("ambience.room_tone", _player.global_position + Vector2(64, 0),
 			_player.global_position)
 	# 触屏层先吃到触摸事件，所以「点任意处关闭面板」得由它发信号回来。
-	if _mobile != null and not _mobile.panel_dismissed.is_connected(_close_inspection):
-		_mobile.panel_dismissed.connect(_close_inspection)
+	# 统一收口到 _dismiss_panel：检视/背包哪个开着就关哪个（之前只连 _close_inspection，
+	# 背包打开时点屏会 early-return 关不掉——实机死反馈，见 panel-dismiss 门禁）。
+	if _mobile != null and not _mobile.panel_dismissed.is_connected(_dismiss_panel):
+		_mobile.panel_dismissed.connect(_dismiss_panel)
 	_refresh_hud_stats()
 	# v3：换区块 / 读档 / 重启都会重建这个场景，实例字段全部清零。
 	# 一局状态在 RunState 里，这里统一恢复回来，重画一次 HUD。
@@ -431,6 +433,11 @@ func _ready() -> void:
 ## 改成「开/关 ≡ 菜单」——想退游戏就走菜单里的「退出」，不会手滑毁档。
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST or _mobile == null:
+		return
+	# 模态面板（检视/背包）打开时，返回键先关面板——别在面板上再叠一层 ≡ 菜单（场景 bug）。
+	if _inspection_open or _inventory_open:
+		_dismiss_panel()
+		MobileSupport.haptic("light")
 		return
 	if _mobile.menu_open():
 		_mobile.close_menu()
@@ -2411,6 +2418,15 @@ func _close_inventory() -> void:
 	_player._previous_global_position = _player.global_position
 
 
+## 触控层「点任意处关闭」与返回键的统一收口：关掉当前开着的模态面板（检视优先，其次背包）。
+## 之前 panel_dismissed 只连 _close_inspection，背包打开时点屏走过去会 early-return 关不掉。
+func _dismiss_panel() -> void:
+	if _inspection_open:
+		_close_inspection()
+	elif _inventory_open:
+		_close_inventory()
+
+
 func _render_inventory() -> void:
 	# 手游：背包面板在更大画布里居中（桌面 origin 恒为 0）。
 	_inventory_panel_root.position = Vector2(ScreenLayout.origin_of(self))
@@ -2447,6 +2463,9 @@ func _render_inventory() -> void:
 			PixelFont.draw(_inventory_panel_root, text, Vector2(panel_x + 10, row_y),
 				Color("#f6f6f0" if row == _inventory_index else "#9fb2bd"))
 	_draw_hint(_inventory_panel_root, "inventory_actions", Vector2(16, panel_y + 160), Color("#9fb2bd"))
+	# 模态面板必须写清「怎么出去」，和检视面板一致：右上角「退」+ 底部「点任意处关闭」。
+	_draw_hint(_inventory_panel_root, "inspect_close", Vector2(panel_x + panel_w - 40, panel_y + 4), Color("#9fb2bd"))
+	PixelFont.draw(_inventory_panel_root, InputHints.get_hint("panel_close"), Vector2(16, panel_y + panel_h - 12), Color("#7f909b"))
 	if not _inventory_toast.is_empty():
 		PixelFont.draw(_inventory_panel_root, _inventory_toast, Vector2(16, panel_y + 174), Color("#f6f6f0"))
 
