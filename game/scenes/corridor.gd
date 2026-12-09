@@ -393,6 +393,10 @@ func _ready() -> void:
 	_light_zone = ROOM_LIGHT_LEVELS[_current_room_index()] * _theme_ambient
 	# 手机：触摸层 + 生命周期；桌面返回 null，行为与之前完全一致（design/MOBILE.md）。
 	_mobile = MobileSupport.attach(self)
+	# 安卓返回键（实机 2026-12-09）：引擎有两个开关会在 WM_GO_BACK 时直接退进程
+	# （auto_accept_quit / quit_on_go_back，后者是安卓专用）。都关掉，交给 _notification 处理。
+	get_tree().auto_accept_quit = false
+	get_tree().quit_on_go_back = false
 	# P0-3：声音定位层。headless / 门禁只记账不出声；真机才建播放池。
 	# 进楼先给一次房间底噪（单次长音，不是 loop —— DEC-audio 明确不做环境循环层）。
 	AudioDirector.attach(self)
@@ -429,6 +433,14 @@ func _notification(what: int) -> void:
 	else:
 		_mobile.open_menu()
 		MobileSupport.haptic("light")
+
+
+## 离开走廊（回主菜单 / 终局）时把「返回=退出」还给引擎，主菜单里返回仍然能退。
+func _exit_tree() -> void:
+	var tree := get_tree()
+	if tree != null:
+		tree.auto_accept_quit = true
+		tree.quit_on_go_back = true
 
 
 ## 主菜单「新游戏」会拿一次开场票；没有票（继续 / 门禁 / 复跑）就一个字都不放。

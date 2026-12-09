@@ -447,6 +447,10 @@ func _build_menu() -> void:
 func open_menu() -> void:
 	_menu_open = true
 	_menu_index = 0
+	# 实机 2026-12-09：面板是 0.94 不透明度，底下的 背包/奔跑/攻击 会透上来，
+	# 看起来像文字叠字。打开菜单就把动作区整块藏掉，关掉再回来。
+	if _buttons_root != null:
+		_buttons_root.visible = false
 	_apply_rects()
 	_draw_menu()
 
@@ -454,6 +458,8 @@ func open_menu() -> void:
 func close_menu() -> void:
 	_menu_open = false
 	_menu_layer.visible = false
+	if _buttons_root != null:
+		_buttons_root.visible = true
 	_apply_rects()
 
 

@@ -32,6 +32,9 @@ func _go() -> void:
 	_check(mobile != null, "test must provide a touch layer")
 	if mobile != null:
 		_check(not bool(mobile.menu_open()), "menu must start closed")
+		# 关键：引擎默认 auto_accept_quit=true 会在 WM_GO_BACK 时直接退出进程。
+		_check(not auto_accept_quit, "corridor must disable SceneTree.auto_accept_quit")
+		_check(not quit_on_go_back, "corridor must disable SceneTree.quit_on_go_back (Android back)")
 		_corridor._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 		await process_frame
 		_check(bool(mobile.menu_open()), "back must open the pause menu instead of quitting")
@@ -43,6 +46,9 @@ func _go() -> void:
 	_corridor._mobile = null
 	mobile.queue_free()
 	_corridor.queue_free()
+	await process_frame
+	_check(auto_accept_quit, "leaving the corridor must restore auto_accept_quit (back still exits from menu)")
+	_check(quit_on_go_back, "leaving the corridor must restore quit_on_go_back")
 	if _failures.is_empty():
 		print("ANDROID_BACK_OK toggle=menu no_quit=yes")
 		quit(0)

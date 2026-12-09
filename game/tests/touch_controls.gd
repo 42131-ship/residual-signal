@@ -283,6 +283,7 @@ func _check_menu() -> void:
 	_check(not _layer.menu_open(), "menu starts closed")
 	_layer.open_menu()
 	_check(_layer.menu_open(), "menu must open")
+	_check(not _layer._buttons_root.visible, "menu must hide the action buttons (no ghosting through 0.94 panel)")
 	_check(_layer.menu_items().has("装填"), "menu must carry reload (the old 填 key is gone)")
 	var row: Rect2 = _layer.menu_rows()[2]
 	var choice := _layer.tap_menu_at(row.get_center())
