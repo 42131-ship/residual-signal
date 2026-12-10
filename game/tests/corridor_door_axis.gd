@@ -357,12 +357,15 @@ func _check(condition: bool, message: String) -> void:
 func _finish() -> void:
 	for conflict: String in _conflicts:
 		print("DOOR_AXIS_CONFLICT " + conflict)
-	if _failures.is_empty():
-		print("DOOR_AXIS_OK regions=%d buildings=%d doors=%d y_samples=%d closed=blocked_all open=pass_all conflicts=%d"
-			% [REGIONS.size(), BUILDINGS.size(), _door_count, Y_SAMPLES.size(), _conflicts.size()])
+	# 门提示与 E 的实际目标不一致也是硬失败：玩家会以为开过门，实际仍被关着的碰撞体挡住。
+	if _failures.is_empty() and _conflicts.is_empty():
+		print("DOOR_AXIS_OK regions=%d buildings=%d doors=%d y_samples=%d closed=blocked_all open=pass_all conflicts=0"
+			% [REGIONS.size(), BUILDINGS.size(), _door_count, Y_SAMPLES.size()])
 		quit(0)
 		return
-	print("DOOR_AXIS_FAILED count=%d" % _failures.size())
+	print("DOOR_AXIS_FAILED count=%d" % (_failures.size() + _conflicts.size()))
 	for failure: String in _failures:
 		print("  - " + failure)
+	for conflict: String in _conflicts:
+		print("  - " + conflict)
 	quit(1)

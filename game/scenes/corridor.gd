@@ -3851,16 +3851,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action("cancel_inspect"):
 		return
-	# E = 上下文交互：优先搜索容器；否则开关/锁最近的门。
+	# E = 上下文交互：区块事件 > 门 > 容器 > 区块门/出口。
+	# 门提示不能被旁边容器暗中抢键；插销等直接作用于门的剧情事件又必须排在门之前。
 	if event.is_action_pressed("pickup"):
+		if _at_event_spot():
+			_fire_region_event()
+			_consume_input()
+			return
+		if _nearest_door >= 0:
+			_toggle_door(_nearest_door)
+			_consume_input()
+			return
 		var pickup_target := _nearest_inspection_id()
 		if not pickup_target.is_empty() and _loot != null and _loot.has_container(pickup_target):
 			_begin_search(pickup_target)
-			_consume_input()
-			return
-		# 区块事件优先于门与出口：站在器材堆/插销/后厨前面时，玩家要的是「做这件事」。
-		if _at_event_spot():
-			_fire_region_event()
 			_consume_input()
 			return
 		# 区块门优先于离场点：站在走廊尽头时，玩家要的是「往里走」而不是「换楼」。
@@ -3870,10 +3874,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if _at_exit:
 			_leave_building()
-			_consume_input()
-			return
-		if _nearest_door >= 0:
-			_toggle_door(_nearest_door)
 			_consume_input()
 		return
 	# V = 查看文本（检查框）。
