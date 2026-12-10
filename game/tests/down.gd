@@ -1,5 +1,5 @@
 extends SceneTree
-## D9 门禁：体力归零触发「倒下」结算（丢 1 沉积 + 翻到次日 + 回学校 + 体力回 0.3）。
+## D9 门禁：体力归零触发「倒下」结算（丢 1 沉积 + 翻到次日 + 回学校 + 安全屋救治）。
 ## 覆盖：敌人抓伤打空 / 同一天再次打空也必须结算（锁定期只防同帧）/ 感染体回巢脱战 /
 ## advance_hours 流血打空 / 存档一致。
 ## 运行（要渲染，读走廊场景与 HUD）：
@@ -27,14 +27,21 @@ func _run() -> void:
 	_check(int(_corridor._day.day) == 0, "a fresh run must start on day 0")
 	_check(int(_corridor._day.sediment) == 0, "a fresh run must start with 0 sediment")
 
-	# ① 敌人抓伤把体力打空 → 倒下：丢 1 沉积（floor 0）、翻到 Day 1、回学校、体力 0.3
+	# ① 敌人抓伤把体力打空 → 倒下：丢 1 沉积（floor 0）、翻到 Day 1、回学校、基础救治。
+	# 先做成伤口 3 + 镇定 0，验证安全屋不会把玩家重新丢进无解的连续倒下。
+	_corridor._status.apply("wound", 2)
+	_corridor._san = 0.0
 	_corridor._health = 0.1
 	_corridor._on_enemy_attacked(1)
 	await _wait_down(1)
 	_check(_corridor.down_count() == 1, "taking lethal damage must trigger exactly one down")
 	_check(int(_corridor._day.day) == 1, "down must advance to day 1, got %d" % _corridor._day.day)
 	_check(int(_corridor._day.sediment) == 0, "down must lose 1 sediment (floor 0), got %d" % _corridor._day.sediment)
-	_check(_corridor._health >= 0.3 - 0.001, "down must restore health to 0.3, got %.2f" % _corridor._health)
+	_check(_corridor._health >= DayCycle.DOWN_HEALTH - 0.001, "down must restore health to DOWN_HEALTH, got %.2f" % _corridor._health)
+	_check(_corridor._status.stage_of("wound") == 1, "safehouse care must bandage wound 3 to 1, got %d" % _corridor._status.stage_of("wound"))
+	_check(_corridor._san >= _corridor.DOWN_RECOVERY_SAN - 0.001, "safehouse care must recover zero san, got %.2f" % _corridor._san)
+	_check(absf(_corridor._player.status_speed_scale - _corridor._status.speed_multiplier()) < 0.001,
+		"safehouse care must refresh the wound speed multiplier")
 	_check(str(_corridor._current_building) == "school", "down must drag the player back to school, got %s" % _corridor._current_building)
 	_check(_corridor.last_down_day() == 1, "last_down_day must record the resulting day")
 	_check(str(_corridor._panel_title).contains("倒下"), "down must open a panel explaining what happened, got %s" % _corridor._panel_title)
@@ -49,7 +56,9 @@ func _run() -> void:
 	if reloaded != null:
 		_check(reloaded.day == 1, "saved day must be 1, got %d" % reloaded.day)
 		_check(reloaded.building == "school", "saved building must be school, got %s" % reloaded.building)
-		_check(reloaded.health >= 0.3 - 0.001, "saved health must be restored")
+		_check(reloaded.health >= DayCycle.DOWN_HEALTH - 0.001, "saved health must be restored")
+		_check(int(reloaded.status_stages.get("wound", 0)) == 1, "saved wound must remain bandaged to stage 1")
+		_check(reloaded.san >= _corridor.DOWN_RECOVERY_SAN - 0.001, "saved san must include safehouse recovery")
 
 	# ② 同一天再被打空：必须再结算一次（每次倒下抵一天），只由锁定期防同帧重复。
 	# 旧实现按世界日只放行一次，结果「被打到 0 体力却什么都不发生」——真机截图出现过。
@@ -61,7 +70,7 @@ func _run() -> void:
 	await _wait_down(2)
 	_check(_corridor.down_count() == 2, "being beaten to 0 again must settle another down, got %d" % _corridor.down_count())
 	_check(int(_corridor._day.day) == 2, "the second down must advance to day 2, got %d" % _corridor._day.day)
-	_check(_corridor._health >= 0.3 - 0.001, "the second down must restore health to 0.3")
+	_check(_corridor._health >= DayCycle.DOWN_HEALTH - 0.001, "the second down must restore health to DOWN_HEALTH")
 	# 倒下后感染体必须回巢 + 脱战，否则玩家在面板上还没看清就被贴脸再打死。
 	for enemy: Enemy in _corridor._enemies:
 		if enemy == null or not is_instance_valid(enemy) or enemy.dead:
@@ -102,7 +111,7 @@ func _run() -> void:
 	await _wait_down(4)
 	_check(_corridor.down_count() == 4, "blood loss must also trigger a down")
 	_check(int(_corridor._day.day) == 6, "blood-loss down must advance to day 6, got %d" % _corridor._day.day)
-	_check(_corridor._health >= 0.3 - 0.001, "down must always restore health to 0.3")
+	_check(_corridor._health >= DayCycle.DOWN_HEALTH - 0.001, "down must always restore health to DOWN_HEALTH")
 
 	_finish()
 

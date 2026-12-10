@@ -11,7 +11,7 @@ const EXTRACT_SEDIMENT := 1
 const LOST_SEDIMENT := 2
 ## D9：倒下不是「离场」而是一次失败收工——丢沉积、翻到次日；回安全屋由场景负责。
 const DOWN_SEDIMENT_LOSS := 1
-const DOWN_HEALTH := 0.3
+const DOWN_HEALTH := 0.45
 
 var day := 0
 var sediment := 0
@@ -81,7 +81,7 @@ func settled_days() -> int:
 
 ## D9：体力归零的「倒下」结算。和 settle() 的区别：
 ##   - 沉积是丢 1（floor 0），不是加 2；
-##   - 体力恢复固定到 DOWN_HEALTH（0.3），不是按睡觉算；
+##   - 体力恢复固定到 DOWN_HEALTH（0.45），不是按睡觉算；
 ##   - 天数同样 +1（世界时间前进才是真正的代价），30 天照样收束。
 ## 返回结构与 settle() 对齐，场景只读 lines/health/next_day/finished。
 func down(health: float) -> Dictionary:

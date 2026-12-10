@@ -215,7 +215,8 @@ const SEARCH_THREAT_RANGE := 40.0
 ##   1) 被抓伤：扣一次；
 ##   2) 某只感染体「刚进入」160px：每只扣一次，单只冷却 8s（来回走不会反复扣）；
 ##   3) 体力首次跌破 0.35：扣一次，回到 0.45 以上才重新武装（迟滞，防抖）。
-## 掉到 SAN_DIZZY 以下开始晕眩；**仍然没有被动回复**，只能靠香烟补回来。
+## 掉到 SAN_DIZZY 以下开始晕眩；日常**没有被动回复**，靠香烟补回来。
+## 唯一例外是倒下后被拖回安全屋的事件性救治（DOWN_RECOVERY_SAN），避免零镇定连续倒下。
 const SAN_MAX := 1.0
 ## 低于这个值开始晕；晕眩强度 = (阈值 - 当前值) / 阈值，所以 0 时最晕。
 const SAN_DIZZY := 0.35
@@ -249,6 +250,9 @@ const ESCAPE_COOLDOWN := 20.0
 const ESCAPE_KNOCKBACK := 16.0
 ## 倒下之后的脱战时间：玩家从血里爬起来那几秒，感染体必须重新发现他。
 const DOWN_GRACE := 4.0
+## 安全屋救治：翻日与沉积损失不变，但给下一次行动留出基本容错，避免重伤口/零镇定死循环。
+const DOWN_WOUND_STAGE := 1
+const DOWN_RECOVERY_SAN := 0.45
 ## 倒下结算的锁：只防同一瞬间重复结算，不再是「一天只放行一次」。
 ## 之前的按天锁会让「当天已经被打倒过一次」的玩家被打到 0 体力而毫无后果。
 const DOWN_LOCKOUT := 2.0
@@ -2791,7 +2795,7 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	_refresh_hud_stats()
 
 
-## D9：体力归零的后果——丢 1 沉积、翻到次日、被拖回学校安全屋、体力恢复到 0.3。
+## D9：体力归零的后果——丢 1 沉积、翻到次日、被拖回学校安全屋，并接受一次基础救治。
 ## 每一次被打空都结算（每次抵一天），只用一个锁定期防同一瞬间重复结算；
 ## 旧实现按「世界日」只放行一次，导致当天已经被打倒过的人会被打到 0 体力而毫无后果。
 func _trigger_down() -> void:
@@ -2825,6 +2829,7 @@ func _trigger_down() -> void:
 	# D12：倒下也翻到次日，同样抽一张事件卡。
 	_sync_world_day()
 	_fire_daily_card()
+	_apply_safehouse_recovery()
 	_persist_run()
 	Analytics.track("player_down", {
 		"day": int(_run.day), "building": _current_building,
@@ -2838,6 +2843,18 @@ func _trigger_down() -> void:
 	_show_panel("你倒下了", lines, "down")
 	_refresh_hud_stats()
 	_downing = false
+
+
+## 倒下拖回安全屋时做一次事件性救治：重伤口包扎到 1 层，低镇定拉到可行动水平。
+## 在每日事件之后、落盘之前调用；感染/中毒/成瘾不被顺手清除，失败代价仍然保留。
+func _apply_safehouse_recovery() -> void:
+	if _status != null and _status.stage_of("wound") > DOWN_WOUND_STAGE:
+		_status.cure("wound")
+		_status.apply("wound", DOWN_WOUND_STAGE)
+	_san = maxf(_san, DOWN_RECOVERY_SAN)
+	_san_low_armed = true
+	if _player != null and _status != null:
+		_player.status_speed_scale = _status.speed_multiplier()
 
 
 func down_count() -> int:
