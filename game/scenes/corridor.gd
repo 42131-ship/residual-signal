@@ -183,6 +183,8 @@ var _map: Node2D
 const ADDICTIVE_ITEMS := ["painkillers", "sleeping_pills"]
 ## 面板当前内容（测试与调试用，不参与渲染）。
 var _panel_title := ""
+## 没有交互/战斗提示时显示的短目标；交互提示始终优先。
+var _goal_hud_text := ""
 ## 按住 E 搜索：id / 已按秒数 / 需要的秒数（容器自己的 search_seconds，缺省落回档位）。
 var _search_id := ""
 var _search_elapsed := 0.0
@@ -2364,6 +2366,7 @@ func _refresh_hud_stats() -> void:
 		return
 	for child: Node in _hud_stats_root.get_children():
 		child.queue_free()
+	_goal_hud_text = ""
 	var alive := 0
 	for enemy: Enemy in _enemies:
 		if is_instance_valid(enemy) and not enemy.dead:
@@ -2394,6 +2397,11 @@ func _refresh_hud_stats() -> void:
 		_draw_hud_outlined(_hud_stats_root, text, Vector2(8, 132), HUD_INK)
 	elif _combat_message_frames > 0 and not _combat_message.is_empty():
 		_draw_hud_outlined(_hud_stats_root, _combat_message, Vector2(8, 132), HUD_INK)
+	else:
+		var goal := _daily_goal()
+		if not str(goal.get("target", "")).is_empty():
+			_goal_hud_text = "目标 · %s · %s" % [str(goal["label"]), str(goal["reason"])]
+			_draw_hud_outlined(_hud_stats_root, _goal_hud_text, Vector2(8, 132), Color("#e8c89a"))
 
 
 ## 教学不再写字（约束：不写「走到柜子前点 E 搜索」这类替玩家思考的导航句）；
@@ -2921,30 +2929,61 @@ func _reason_text(reason: String) -> String:
 
 ## 每日目标推荐（目标感）：按「最缺什么」推荐一栋今天真能去的楼 + 一句理由。
 ## 只推荐、不替玩家决定；用 can_travel 过滤，保证目标今天可达（够燃料/有行动/有路线）。
-## 返回 {target, label, reason}；今天没有可达目标时 target 为空串。
+## 返回 {target, label, reason, metric}；今天没有可达目标时 target 为空串。
 func _daily_goal() -> Dictionary:
 	if _travel == null or _run == null:
-		return {"target": "", "label": "", "reason": ""}
+		return {"target": "", "label": "", "reason": "", "metric": ""}
 	var want: Array[Dictionary] = []
 	# 燃料是出行的硬门槛：见底时最优先补燃料。
 	if _fuel <= 1:
-		want.append({"id": "gas_station", "reason": "补燃料"})
+		want.append({"id": "gas_station", "reason": "补燃料", "metric": "fuel"})
 	# 健康掉下来了：医院找药治伤。
 	if _health < 0.6:
-		want.append({"id": "hospital", "reason": "找药治伤"})
+		want.append({"id": "hospital", "reason": "找药治伤", "metric": "health"})
 	# 物资见底：回安全屋（学校）搜补给。
 	if _get_supplies() < 0.34:
-		want.append({"id": "school", "reason": "搜补给"})
+		want.append({"id": "school", "reason": "搜补给", "metric": "supplies"})
 	# 都不缺：囤燃料，给后面几天留余量（燃料永远不嫌多）。
-	want.append({"id": "gas_station", "reason": "囤燃料"})
+	want.append({"id": "gas_station", "reason": "囤燃料", "metric": "fuel"})
 	var ctx := {"fuel": _fuel, "actions_left": 1, "hour": 12}
 	for w: Dictionary in want:
 		var id := str(w["id"])
 		if not _travel.has_building(id):
 			continue
 		if bool(_travel.can_travel(_current_building, id, ctx).get("ok", false)):
-			return {"target": id, "label": _travel.label_of(id), "reason": str(w["reason"])}
-	return {"target": "", "label": "", "reason": ""}
+			return {
+				"target": id, "label": _travel.label_of(id),
+				"reason": str(w["reason"]), "metric": str(w["metric"]),
+			}
+	return {"target": "", "label": "", "reason": "", "metric": ""}
+
+
+## 日结目标闭环：出发前记基线，抵达后读同一指标；去错楼就算目标未达，不拿别的成长冒充完成。
+func _goal_metric_value(metric: String) -> float:
+	match metric:
+		"fuel":
+			return float(_fuel)
+		"health":
+			return _health
+		"supplies":
+			return _get_supplies()
+	return 0.0
+
+
+func _goal_outcome_text(goal: Dictionary, chosen: String, before: float) -> String:
+	var target := str(goal.get("target", ""))
+	var metric := str(goal.get("metric", ""))
+	if target.is_empty() or metric.is_empty():
+		return ""
+	var metric_label := str({"fuel": "燃料", "health": "体力", "supplies": "物资"}.get(metric, ""))
+	if metric_label.is_empty():
+		return ""
+	var after := _goal_metric_value(metric)
+	var scale := 1.0 if metric == "fuel" else 100.0
+	var values := "%s %d→%d" % [metric_label, int(round(before * scale)), int(round(after * scale))]
+	if chosen == target:
+		return "目标完成 " + values
+	return "目标未达·%s %s" % [str(goal.get("label", target)), values]
 
 
 func _open_travel_map() -> void:
@@ -3063,6 +3102,9 @@ func _depart_to(target: String) -> void:
 		})
 		_toast_combat("去不了：%s" % _reason_text(str(verdict.get("reason", ""))))
 		return
+	# 今天出发前的目标与指标基线；结算后只在第二行追加结果，保留沉积与目的地信息。
+	var today_goal := _daily_goal()
+	var goal_before := _goal_metric_value(str(today_goal.get("metric", "")))
 	var label := _travel.label_of(target)
 	# D3：出发即消耗当天这一次行动；结算跨天后在末尾恢复。
 	_run.actions_left = maxi(0, _run.actions_left - 1)
@@ -3099,6 +3141,9 @@ func _depart_to(target: String) -> void:
 	var is_finale := bool(result.get("finished", false))
 	var lines: Array = result["lines"]
 	lines.append("明天在%s" % label)
+	var goal_outcome := _goal_outcome_text(today_goal, target, goal_before)
+	if not goal_outcome.is_empty():
+		lines[lines.size() - 1] += " · " + goal_outcome
 	# 目标感：结算里给出「明天该去哪、为什么」，玩家不用自己猜下一步。
 	var goal := _daily_goal()
 	if not str(goal.get("target", "")).is_empty():

@@ -490,7 +490,7 @@
       "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/daily_goal.gd -- GOAL",
       "gate": "hard",
       "status": "ready",
-      "note": "每日目标感：按最缺的资源推荐今天可达的楼+理由（燃料→加油站/健康→医院/物资→学校/兜底囤燃料），旅行图高亮推荐楼+顶部目标行，日结加明日目标。要真渲染，出图 design/previews/GOAL_map.png。"
+      "note": "每日目标闭环：可达推荐+理由、非交互 HUD 短目标、旅行图高亮；出发记录燃料/体力/物资基线，日结第二行显示目标完成/未达与数值变化。要真渲染，出图 design/previews/GOAL_map.png 与 GOAL_settlement.png。"
     }
   ],
   "forbidden": [

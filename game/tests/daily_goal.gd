@@ -1,5 +1,5 @@
 extends SceneTree
-## 每日目标门禁：按「最缺什么」推荐今天真能去的楼 + 一句理由；旅行图高亮推荐楼并显示目标行。
+## 每日目标门禁：推荐可达楼、HUD 短目标、旅行图高亮，以及日结的目标完成/未达与指标变化。
 ## 只推荐、不替玩家决定；目标必须经 can_travel 过滤（够燃料/有行动/有路线）。
 ## 运行（要渲染，抓一张旅行图）：
 ##   .tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 \
@@ -35,6 +35,8 @@ func _run() -> void:
 	var goal: Dictionary = _corridor._daily_goal()
 	_check(str(goal.get("target")) == "gas_station", "fuel=0 at school must recommend gas_station, got %s" % str(goal.get("target")))
 	_check(str(goal.get("reason")).contains("燃料"), "fuel goal reason should mention fuel")
+	_corridor._refresh_hud_stats()
+	_check(str(_corridor._goal_hud_text).contains("加油站"), "idle HUD must show the short daily goal, got %s" % _corridor._goal_hud_text)
 
 	# ② 燃料充足、健康满、物资足 → 兜底囤燃料，仍是加油站。
 	_corridor._fuel = 3
@@ -79,6 +81,33 @@ func _run() -> void:
 		_check(map.goal_marker_count() == 0, "empty goal must draw nothing")
 	_corridor._close_travel_map()
 
+	# ⑦ 目标未达：今天推荐加油站，却去了消防站；第二行必须保留目的地并写明未达和燃料基线。
+	_corridor._current_building = "school"
+	_corridor._fuel = 0
+	_corridor._health = 1.0
+	_corridor._set_supplies(0.8)
+	_corridor._run.actions_left = 1
+	_corridor._depart_to("fire_station")
+	await process_frame
+	await process_frame
+	_check(_corridor._panel_lines.size() > 1 and str(_corridor._panel_lines[1]).contains("目标未达·加油站"),
+		"choosing another building must mark the goal missed, got %s" % str(_corridor._panel_lines))
+	_check(str(_corridor._panel_lines[1]).contains("燃料 0→0"), "missed goal must show the fuel baseline/result")
+
+	# ⑧ 目标完成：回学校后按推荐去加油站；燃料 0→1 直接出现在可见的第二行。
+	_corridor._current_building = "school"
+	_corridor._fuel = 0
+	_corridor._health = 1.0
+	_corridor._set_supplies(0.8)
+	_corridor._run.actions_left = 1
+	_corridor._depart_to("gas_station")
+	await process_frame
+	await process_frame
+	_check(_corridor._fuel == 1, "gas_station arrival must refill fuel to 1")
+	_check(_corridor._panel_lines.size() > 1 and str(_corridor._panel_lines[1]).contains("目标完成 燃料 0→1"),
+		"visible settlement line must report goal completion and fuel 0→1, got %s" % str(_corridor._panel_lines))
+	await _capture("%s_settlement" % _prefix)
+
 	_finish()
 
 
@@ -99,7 +128,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("DAILY_GOAL_OK fuel=gas_station health=hospital supplies=school unreachable=empty map=goal_marker")
+		print("DAILY_GOAL_OK fuel=gas_station health=hospital supplies=school unreachable=empty map=goal_marker hud=short completion=shown missed=shown")
 		quit(0)
 		return
 	print("DAILY_GOAL_FAILED count=%d" % _failures.size())
