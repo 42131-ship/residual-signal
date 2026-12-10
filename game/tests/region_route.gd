@@ -113,6 +113,55 @@ func _run() -> void:
 		"visited must record the second entry: %s" % str(RegionState.visited))
 	_check(RegionState.visited.size() == 1,
 		"after reset the visited list starts fresh, got %s" % str(RegionState.visited))
+
+	# ⑦ 正片真实转场：_advance_region 必须走 change_scene_to_file；新实例恢复开门后只按右方向穿过。
+	tail.queue_free()
+	await process_frame
+	RegionState.reset()
+	IntroFlag.reset()
+	RunState.current = null
+	RunState.clear_saved()
+	var gate := SCENE.instantiate() as Node2D
+	root.add_child(gate)
+	current_scene = gate
+	await process_frame
+	await process_frame
+	gate.disarm_enemies()
+	var expected_region := str(gate.region_next_id())
+	gate._advance_region()
+	var transitioned := false
+	for _frame in range(120):
+		await process_frame
+		if current_scene != gate and current_scene != null:
+			transitioned = true
+			break
+	_check(transitioned, "region gate must really change the current scene")
+	if transitioned:
+		var arrived := current_scene as Node2D
+		await process_frame
+		await process_frame
+		_check(str(arrived.region_id()) == expected_region,
+			"real transition must enter %s, got %s" % [expected_region, str(arrived.region_id())])
+		arrived.disarm_enemies()
+		var door: Dictionary = arrived._doors[0]
+		_check(bool(door["open"]), "real transition must restore the open door")
+		_check((door["shape"] as CollisionShape2D).disabled, "real transition open door must have collision disabled")
+		var actor := arrived.get_node_or_null("Player") as Player
+		var center := float(door["center_x"])
+		actor.global_position = Vector2(center - 60.0, 172.0)
+		actor.velocity = Vector2.ZERO
+		await process_frame
+		await process_frame
+		Input.action_press("move_right")
+		var reached := false
+		for _frame in range(400):
+			await physics_frame
+			if actor.global_position.x >= center + 46.0:
+				reached = true
+				break
+		Input.action_release("move_right")
+		_check(reached, "after a real region transition the open door blocks right-only walking (x=%.1f)"
+			% actor.global_position.x)
 	_finish()
 
 
@@ -158,7 +207,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("ROUTE_OK next=route order gate=only-at-door last=none leave=deeper visited=ordered")
+		print("ROUTE_OK next=route order gate=only-at-door last=none leave=deeper visited=ordered transition=direct_walk")
 		quit(0)
 		return
 	print("ROUTE_FAILED count=%d" % _failures.size())

@@ -406,7 +406,7 @@
       "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/region_route.gd -- ROUTE",
       "gate": "hard",
       "status": "ready",
-      "note": "区块门（§4.1 第三刀）：走廊尽头的「往里走」把玩家送到 route 上的下一块。断言 next 跟 route 一致 / 只有走到门口才亮提示 / 按 E 只发请求（门禁不换场景）/ 最后一块没有下一块 / 离场点比区块门更靠里 / 探索记录按进入顺序。要真渲染。"
+      "note": "区块门：next 跟 route 一致 / 只有走到门口才亮提示 / 手动实例只发请求 / 最后一块没有下一块 / 离场点更靠里 / 探索记录有序；另以 current_scene 真正执行 _advance_region → change_scene_to_file，验证新实例恢复开门后只按右方向直接穿过。要真渲染。"
     },
     {
       "name": "region-events",
