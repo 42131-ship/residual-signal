@@ -2800,6 +2800,8 @@ func _trigger_down() -> void:
 	_downing = true
 	_down_count += 1
 	var result := _day.down(_health)
+	# 在感染体回巢前先记下倒下原因（贴身威胁数），回巢后距离会失真。
+	var down_reason := _down_reason()
 	_health = float(result["health"])
 	_down_day = int(result["next_day"])
 	_current_building = SAFEHOUSE_ID
@@ -2828,13 +2830,34 @@ func _trigger_down() -> void:
 		"day": int(_run.day), "building": _current_building,
 		"down_count": int(_down_count), "mode": "story",
 	})
-	_show_panel("你倒下了", result["lines"], "down")
+	# 因果可读性：第一行写「为什么倒下」（标题已是「你倒下了」，不再重复「第 X 天结束」），
+	# 第二行仍是沉积/体力/醒来在学校——面板只显示前 2 行，不能把沉积信息挤掉。
+	var lines: Array = result["lines"]
+	if not lines.is_empty():
+		lines[0] = down_reason
+	_show_panel("你倒下了", lines, "down")
 	_refresh_hud_stats()
 	_downing = false
 
 
 func down_count() -> int:
 	return _down_count
+
+
+## 倒下原因（因果可读性）：按倒下时贴身的活体感染体数量说明「为什么倒下」。
+## 在 _reset_enemies_after_down() 回巢之前调用，距离才真实。
+func _down_reason() -> String:
+	var close := 0
+	if _player != null:
+		for enemy: Enemy in _enemies:
+			if enemy != null and is_instance_valid(enemy) and not enemy.dead:
+				if enemy.global_position.distance_to(_player.global_position) < 48.0:
+					close += 1
+	if close >= 2:
+		return "被 %d 只感染体围住，体力耗尽" % close
+	if close == 1:
+		return "被感染体抓伤，体力耗尽"
+	return "伤重不支，体力耗尽"
 
 
 ## 把活着的感染体送回出生点并脱战（倒下结算 & 门禁用）。

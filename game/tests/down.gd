@@ -38,6 +38,11 @@ func _run() -> void:
 	_check(str(_corridor._current_building) == "school", "down must drag the player back to school, got %s" % _corridor._current_building)
 	_check(_corridor.last_down_day() == 1, "last_down_day must record the resulting day")
 	_check(str(_corridor._panel_title).contains("倒下"), "down must open a panel explaining what happened, got %s" % _corridor._panel_title)
+	# 因果可读性：倒下第一行必须写明原因（被围/被抓/伤重），第二行仍保留沉积信息。
+	_check(_corridor._panel_lines.size() > 0 and str(_corridor._panel_lines[0]).contains("体力耗尽"),
+		"down panel must state the reason, got %s" % str(_corridor._panel_lines))
+	_check(_corridor._panel_lines.size() > 1 and str(_corridor._panel_lines[1]).contains("沉积"),
+		"down panel must keep the sediment line, got %s" % str(_corridor._panel_lines))
 	_check(FileAccess.file_exists(RunState.SAVE_PATH), "down must persist the run")
 	var reloaded := RunState.load_saved()
 	_check(reloaded != null, "saved run must load after down")
