@@ -80,6 +80,8 @@ const CARD_VARIABLE_KEYS: Array[String] = ["trust", "reputation", "supplies", "c
 const FUEL_MAX := 3
 ## D10：噪声 ≥ 这个数才会把感染体引向声源（枪声 3 / 噪声道具 2–3；近战 1 不会）。
 const NOISE_HEAR_THRESHOLD := 3
+## 门轴吱呀声：达到感染体听觉阈值；声源在门轴，不是玩家脚下。
+const DOOR_NOISE_BASE := 3
 
 var _world: Node2D
 var _player: Player
@@ -1335,11 +1337,11 @@ func _toggle_door(index: int) -> void:
 	if not toast.is_empty():
 		_door_toast(toast)
 	MobileSupport.haptic("light")
-	# P0-3：开门声落在门轴上，不是玩家脚下 —— 玩家能听出「哪扇门在响」。
+	# P0-3：开门声落在门轴上，不是玩家脚下；音效与 AI 听觉共用同一个声源。
 	if _player != null:
-		AudioDirector.play("noise.door_creak",
-			Vector2(float(door.get("center_x", _player.global_position.x)), DOOR_ANCHOR_Y),
-			_player.global_position)
+		var source := Vector2(float(door.get("center_x", _player.global_position.x)), DOOR_ANCHOR_Y)
+		AudioDirector.play("noise.door_creak", source, _player.global_position)
+		_emit_noise(DOOR_NOISE_BASE, source)
 	# v3：门状态属于一局状态，换区块回来不能重置。
 	_persist_run()
 
@@ -3542,7 +3544,7 @@ func current_room_index() -> int:
 	return _current_room_index()
 
 
-func _emit_noise(base: int) -> int:
+func _emit_noise(base: int, source_override := Vector2.INF) -> int:
 	if base <= 0:
 		return _noise
 	if _state != null:
@@ -3554,7 +3556,9 @@ func _emit_noise(base: int) -> int:
 		_noise += base
 	# D10：≥阈值的噪声把听程内的感染体引向声源（2 秒）；近战 1 不触发。
 	if base >= NOISE_HEAR_THRESHOLD:
-		var source := _player.global_position if _player != null else Vector2.ZERO
+		var source := source_override
+		if source == Vector2.INF:
+			source = _player.global_position if _player != null else Vector2.ZERO
 		for enemy: Enemy in _enemies:
 			if enemy != null and is_instance_valid(enemy) and not enemy.dead:
 				enemy.hear(source)

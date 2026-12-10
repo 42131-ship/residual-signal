@@ -37,11 +37,11 @@ func _run() -> void:
 	first.set_san(0.4)
 	first._status.apply("wound", 1)
 	first._status.apply("infection", 1)
-	first._noise = 7
 	first._enemies_killed = 2
 	first._down_count = 1
 	first._down_day = 3
-	first._toggle_door(0)                    # 默认开着 → 关上
+	first._toggle_door(0)                    # 默认开着 → 关上（现在还会产生门轴噪声）
+	first._noise = 7                         # 噪声夹具在门操作之后设置，避免与产品新规则耦合
 	var door_key := str(first._doors[0]["id"])
 	var door_closed := not bool(first._doors[0]["open"])
 	_check(door_closed, "toggling a door must close it")
@@ -92,7 +92,36 @@ func _run() -> void:
 	_check(second._noise == 7 and second._enemies_killed == 2 and second._down_count == 1,
 		"noise/kills/down counters must survive a scene rebuild")
 	_check(not second._day.finished, "a fresh run must not look finished")
+
+	# 开门状态经过一次场景重建后，玩家不再按 E、直接走就必须穿过，不能撞到恢复出来的空气墙。
+	second._toggle_door(0)  # 关 → 开；开关门自身会落盘
 	second.queue_free()
+	await process_frame
+	await process_frame
+	var passage := await _open()
+	passage.disarm_enemies()
+	var passage_door: Dictionary = passage._doors[0]
+	_check(bool(passage_door["open"]), "rebuilt scene must restore the door as open")
+	_check((passage_door["shape"] as CollisionShape2D).disabled, "restored open door must disable collision")
+	var passage_actor := passage.get_node_or_null("Player") as Player
+	var passage_center := float(passage_door["center_x"])
+	passage_actor.global_position = Vector2(passage_center - 60.0, 172.0)
+	passage_actor.velocity = Vector2.ZERO
+	await process_frame
+	await process_frame
+	Input.action_press("move_right")
+	var passage_reached := false
+	for _frame in range(900):
+		await physics_frame
+		if passage_actor.global_position.x >= passage_center + 46.0:
+			passage_reached = true
+			break
+	Input.action_release("move_right")
+	_check(passage_reached, "open restored door blocks a player who only walks right (x=%.1f target=%.1f)"
+		% [passage_actor.global_position.x, passage_center + 46.0])
+	passage.set_san(0.4)  # 本段只测门；恢复上面的镇定夹具，排除敌人首次发现的事件扣值
+	passage._toggle_door(0)  # 恢复关闭夹具，继续验证下面的存档重载
+	passage.queue_free()
 	await process_frame
 	await process_frame
 
@@ -236,7 +265,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("RUNV3_OK scene=continuous save=roundtrip events=once new_run=isolated loot=kept finished=persisted lone_wolf=reachable region=restored")
+		print("RUNV3_OK scene=continuous door_walk=pass save=roundtrip events=once new_run=isolated loot=kept finished=persisted lone_wolf=reachable region=restored")
 		quit(0)
 		return
 	print("RUNV3_FAILED count=%d" % _failures.size())

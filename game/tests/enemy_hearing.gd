@@ -1,7 +1,7 @@
 extends SceneTree
 ## D10 门禁：≥阈值噪声把听程内的感染体引向声源 2 秒。
 ## 覆盖：小声（1）不惊动 / 枪声（3）惊动 / 听程外不理 / 朝声源移动 / 2 秒后停下 /
-##       看见玩家时「看见优先于听见」。
+##       看见玩家时「看见优先于听见」；开门噪声以门轴为声源，而不是只有音效。
 ## 运行（要渲染，读走廊场景）：
 ##   .tools/Godot_v4.7-stable_win64_console.exe --path . --fixed-fps 60 \
 ##     --script res://game/tests/enemy_hearing.gd -- HEAR
@@ -96,6 +96,37 @@ func _run() -> void:
 	await physics_frame
 	_check(not near.is_investigating(), "seeing the player must cancel hearing")
 
+	# ⑥ 开门：玩家不在门轴上，感染体仍必须去调查门；听程外不受影响。
+	var door: Dictionary = _corridor._doors[0]
+	var door_source := Vector2(float(door["center_x"]), _corridor.DOOR_ANCHOR_Y)
+	actor.global_position = Vector2(90.0, 128.0)
+	actor.velocity = Vector2.ZERO
+	near.global_position = Vector2(390.0, 160.0)
+	far.global_position = Vector2(560.0, 200.0)
+	near.hearing_time = 0.0
+	far.hearing_time = 0.0
+	door["open"] = false
+	door["locked"] = false
+	_corridor._apply_door_state(0)
+	await physics_frame
+	await physics_frame
+	var noise_before: int = _corridor._noise
+	var door_enemy_start := near.global_position
+	_corridor._toggle_door(0)
+	await physics_frame
+	_check(bool(door["open"]), "the hearing fixture must actually open the door")
+	_check(_corridor._noise > noise_before, "opening a door must enter the gameplay noise system")
+	_check(near.is_investigating(), "opening a door must alert an enemy within door hearing range")
+	_check(not far.is_investigating(), "opening a door must not alert an enemy outside door hearing range")
+	_check(near.hearing_target().distance_to(door_source) < 2.0,
+		"door hearing target must be the hinge, got %s expected %s" % [str(near.hearing_target()), str(door_source)])
+	_check(near.hearing_target().distance_to(actor.global_position) > 2.0,
+		"door hearing target must not be copied from the player")
+	for _i in range(30):
+		await physics_frame
+	_check(near.global_position.x < door_enemy_start.x - 2.0,
+		"enemy must physically move toward the opened door")
+
 	_finish()
 
 
@@ -107,7 +138,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("ENEMY_HEARING_OK quiet=ignored loud=alert range=320s move=toward stop=after2s sight=wins")
+		print("ENEMY_HEARING_OK quiet=ignored loud=alert range=320 move=toward stop=after2s sight=wins door=hinge_noise")
 		quit(0)
 		return
 	print("ENEMY_HEARING_FAILED count=%d" % _failures.size())

@@ -68,12 +68,17 @@ func _run() -> void:
 	_check(not blocked and _actor.global_position.x < center - 4.0,
 		"closed door did not block the player (x=%.1f)" % _actor.global_position.x)
 
-	# ④ 再开、穿过去。
+	# ④ 再开后不再按任何其他键、也不重新摆位，只按右方向直接穿过去（真机「空气墙」回归位）。
 	await _place(center - 34.0)
 	await _press(KEY_E)
 	_check(bool(door["open"]), "E did not reopen the door")
-	await _place(center - 70.0)
-	_check(await _walk_right_until(center + 26.0, 400), "reopened door still blocks")
+	_check(await _walk_right_until(center + 26.0, 400), "reopened door blocks direct right-only walking")
+
+	# 从右侧开门后同样只按左方向穿回来，不能只有左→右被覆盖。
+	await _place(center + 34.0)
+	await _press(KEY_E)  # 关
+	await _press(KEY_E)  # 开；此后不再补操作
+	_check(await _walk_left_until(center - 26.0, 400), "reopened door blocks direct left-only walking")
 
 	# ⑤ 挂锁锁门：关闭后 E 上锁，消耗挂锁，锁着的门挡路、提示「锁着」。
 	await _place(center - 34.0)
@@ -114,8 +119,7 @@ func _run() -> void:
 		"second door must enable collision when closed")
 	await _press(KEY_E)
 	_check(bool(far_door["open"]), "second door did not reopen from the bottom of the walk band")
-	await _place(far_center - 70.0, 216.0)
-	_check(await _walk_right_until(far_center + 26.0, 400), "second door still blocks at y=216")
+	_check(await _walk_right_until(far_center + 26.0, 400), "second door blocks direct right-only walking at y=216")
 	_finish()
 
 
@@ -127,6 +131,17 @@ func _walk_right_until(target_x: float, budget: int) -> bool:
 			Input.action_release("move_right")
 			return true
 	Input.action_release("move_right")
+	return false
+
+
+func _walk_left_until(target_x: float, budget: int) -> bool:
+	Input.action_press("move_left")
+	for _frame in range(budget):
+		await physics_frame
+		if _actor.global_position.x <= target_x:
+			Input.action_release("move_left")
+			return true
+	Input.action_release("move_left")
 	return false
 
 
@@ -178,7 +193,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("CORRIDOR_DOORS_OK doors=2 open=默认 close=挡路 lock=padlock unlock=keys screenshots=3")
+		print("CORRIDOR_DOORS_OK doors=2 direct_lr=pass direct_rl=pass close=blocked lock=padlock unlock=keys screenshots=3")
 		quit(0)
 		return
 	print("CORRIDOR_DOORS_FAILED count=%d" % _failures.size())

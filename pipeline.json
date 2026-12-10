@@ -182,7 +182,7 @@
       "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/enemy_hearing.gd -- HEAR",
       "gate": "hard",
       "status": "ready",
-      "note": "D10：≥3 噪声把听程内感染体引向声源 2 秒；小声不惊动、听程外不理、看见优先"
+      "note": "D10：≥3 噪声把听程内感染体引向声源 2 秒；小声不惊动、听程外不理、看见优先；开门噪声以门轴而非玩家为声源并驱动真实调查移动"
     },
     {
       "name": "card-day",
@@ -245,7 +245,7 @@
       "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/corridor_doors.gd -- CORRIDOR-DOOR",
       "gate": "hard",
       "status": "ready",
-      "note": "2026-11-26 已还（D24）：改成真渲染后通过，转 ready"
+      "note": "真渲染：开/关/挂锁/钥匙，以及开门后不再按其他键、不重新摆位，只按方向键左右双向直接穿过；第二扇门在下缘同样覆盖"
     },
     {
       "name": "door-axis",
@@ -427,7 +427,7 @@
       "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/run_state_v3.gd -- RUNV3",
       "gate": "hard",
       "status": "ready",
-      "note": "一局状态内核：换区块重建场景后背包/装备/镇定/伤口/容器/门/敌人死亡/计数连续；存档重载完整；一次性事件只领一次；新游戏清空一局状态但保留结局档案；满背包搜索不吞物资；30 天完成标记随档恢复且不再结算；读档回到存档区块且不重播地名过场。要真渲染。"
+      "note": "一局状态内核：换区块重建场景后背包/装备/镇定/伤口/容器/门/敌人死亡/计数连续；开门状态恢复后不再按 E、只向右走即可穿过；存档重载完整；一次性事件只领一次；新游戏清空一局状态但保留结局档案；满背包搜索不吞物资；30 天完成标记随档恢复且不再结算；读档回到存档区块且不重播地名过场。要真渲染。"
     },
     {
       "name": "run-end-flow",
