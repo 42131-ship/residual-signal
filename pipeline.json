@@ -484,6 +484,13 @@
       "gate": "hard",
       "status": "ready",
       "note": "2026-12 实机：背包面板点屏关不掉（panel_dismissed 只连 _close_inspection）、返回键在背包上叠菜单。断言点按/返回统一关当前面板、无面板时返回仍只开关菜单、背包画出关闭提示。"
+    },
+    {
+      "name": "daily-goal",
+      "cmd": ".tools/Godot_v4.7.2-stable_win64_console.exe --path . --fixed-fps 60 --script res://game/tests/daily_goal.gd -- GOAL",
+      "gate": "hard",
+      "status": "ready",
+      "note": "每日目标感：按最缺的资源推荐今天可达的楼+理由（燃料→加油站/健康→医院/物资→学校/兜底囤燃料），旅行图高亮推荐楼+顶部目标行，日结加明日目标。要真渲染，出图 design/previews/GOAL_map.png。"
     }
   ],
   "forbidden": [

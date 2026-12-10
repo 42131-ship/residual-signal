@@ -46,6 +46,9 @@ var _edges: Array[Dictionary] = []
 var _selectable: Array[String] = []
 var _neighbors: Array[String] = []
 var _selected := 0
+## 今日目标（走廊传入）：{target, label, reason}。target 为空表示今天没有可达推荐。
+var _goal: Dictionary = {}
+var _goal_root: Node2D
 var _cursor: Node2D
 var _hint_root: Node2D
 var _marks_root: Node2D
@@ -71,6 +74,7 @@ func _ready() -> void:
 	_cursor = _node("Cursor")
 	_marks_root = _node("Marks")
 	_current_root = _node("CurrentBuilding")
+	_goal_root = _node("Goal")
 	_draw_hint("travel_map", Vector2(8, 202), LABEL)
 	setup(current_building)
 
@@ -596,6 +600,56 @@ func edges() -> Array[Dictionary]:
 	return _edges.duplicate()
 
 ## 输入提示统一走 InputHints：桌面上是键鼠文案，手机上为触屏文案（空则整行不画）。
+## 今日目标：走廊在 setup 后传入（{target,label,reason}），这里画推荐高亮 + 顶部目标行。
+## 门禁单独跑旅行图时没人调 set_goal，_goal 为空、_refresh_goal 不画东西，不影响既有断言。
+func set_goal(goal: Dictionary) -> void:
+	_goal = goal
+	_refresh_goal()
+
+
+func _refresh_goal() -> void:
+	if _goal_root == null:
+		return
+	for child: Node in _goal_root.get_children():
+		_goal_root.remove_child(child)
+		child.queue_free()
+	var target := str(_goal.get("target", ""))
+	if target.is_empty():
+		return
+	var gold := Color("#e8c89a")
+	var ink := Color(0.02, 0.03, 0.05)
+	# 顶部一行：今日目标 · 楼名 · 理由（描边压过底纹）。
+	var text := "今日目标 · %s · %s" % [str(_goal.get("label", "")), str(_goal.get("reason", ""))]
+	for offset: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+		PixelFont.draw(_goal_root, text, Vector2(8, 6) + offset, ink)
+	PixelFont.draw(_goal_root, text, Vector2(8, 6), gold)
+	# 推荐楼正上方一枚「目标」签 + 向下三角，与白色光标框、暖色当前楼角标区分开。
+	if BLOCKS.has(target):
+		var spec: Dictionary = BLOCKS[target]
+		var at: Vector2 = spec["at"]
+		var size: Vector2 = spec["size"]
+		var height: float = spec["height"]
+		var top_y := at.y - height - size.y
+		var cx := at.x + size.x * 0.5 + size.y * 0.3
+		var tag := Vector2(cx - 12, top_y - 16)
+		for offset: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+			PixelFont.draw(_goal_root, "目标", tag + offset, ink)
+		PixelFont.draw(_goal_root, "目标", tag, gold)
+		var tri := Polygon2D.new()
+		tri.polygon = PackedVector2Array([Vector2(cx - 3, top_y - 6), Vector2(cx + 3, top_y - 6), Vector2(cx, top_y - 2)])
+		tri.color = gold
+		_goal_root.add_child(tri)
+
+
+## 门禁口：今日目标（供 daily-goal 门禁断言推荐行/推荐标记已生成）。
+func goal_target() -> String:
+	return str(_goal.get("target", ""))
+
+
+func goal_marker_count() -> int:
+	return _goal_root.get_child_count() if _goal_root != null else 0
+
+
 func _draw_hint(key: String, at: Vector2, color: Color) -> void:
 	var text := InputHints.get_hint(key)
 	if text.is_empty():

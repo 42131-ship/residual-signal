@@ -2879,6 +2879,34 @@ func _reason_text(reason: String) -> String:
 			return "走不了"
 
 
+## 每日目标推荐（目标感）：按「最缺什么」推荐一栋今天真能去的楼 + 一句理由。
+## 只推荐、不替玩家决定；用 can_travel 过滤，保证目标今天可达（够燃料/有行动/有路线）。
+## 返回 {target, label, reason}；今天没有可达目标时 target 为空串。
+func _daily_goal() -> Dictionary:
+	if _travel == null or _run == null:
+		return {"target": "", "label": "", "reason": ""}
+	var want: Array[Dictionary] = []
+	# 燃料是出行的硬门槛：见底时最优先补燃料。
+	if _fuel <= 1:
+		want.append({"id": "gas_station", "reason": "补燃料"})
+	# 健康掉下来了：医院找药治伤。
+	if _health < 0.6:
+		want.append({"id": "hospital", "reason": "找药治伤"})
+	# 物资见底：回安全屋（学校）搜补给。
+	if _get_supplies() < 0.34:
+		want.append({"id": "school", "reason": "搜补给"})
+	# 都不缺：囤燃料，给后面几天留余量（燃料永远不嫌多）。
+	want.append({"id": "gas_station", "reason": "囤燃料"})
+	var ctx := {"fuel": _fuel, "actions_left": 1, "hour": 12}
+	for w: Dictionary in want:
+		var id := str(w["id"])
+		if not _travel.has_building(id):
+			continue
+		if bool(_travel.can_travel(_current_building, id, ctx).get("ok", false)):
+			return {"target": id, "label": _travel.label_of(id), "reason": str(w["reason"])}
+	return {"target": "", "label": "", "reason": ""}
+
+
 func _open_travel_map() -> void:
 	if _map_open:
 		return
@@ -2892,6 +2920,7 @@ func _open_travel_map() -> void:
 	_map.interactive = false
 	_map_layer.add_child(_map)
 	_map.setup(_current_building, _fuel, _visited)
+	_map.set_goal(_daily_goal())
 	_map.chosen.connect(_on_map_chosen)
 	_map.cancelled.connect(_close_travel_map)
 	_map_layer.visible = true
@@ -3030,6 +3059,10 @@ func _depart_to(target: String) -> void:
 	var is_finale := bool(result.get("finished", false))
 	var lines: Array = result["lines"]
 	lines.append("明天在%s" % label)
+	# 目标感：结算里给出「明天该去哪、为什么」，玩家不用自己猜下一步。
+	var goal := _daily_goal()
+	if not str(goal.get("target", "")).is_empty():
+		lines.append("明日目标 · %s · %s" % [goal["label"], goal["reason"]])
 	var report := _build_day_report(result, lines, is_finale)
 	_run.pending_report = report
 	_persist_run()
