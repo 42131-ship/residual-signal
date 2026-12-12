@@ -25,8 +25,8 @@ const PC := {
 	"leave": "按 E 离场",
 	"region_go": "按 E 往里走",
 	"event_use": "按 E",
-	"door_open": "E 开门",
-	"door_close": "E 关门",
+	"door_open": "门关 · E 开门",
+	"door_close": "门开 · E 关门",
 	"door_lock": "E 锁门",
 	"door_pry": "E 撬开",
 }
@@ -47,8 +47,8 @@ const TOUCH := {
 	"leave": "点「搜」离场",
 	"region_go": "点「搜」往里走",
 	"event_use": "点「搜」",
-	"door_open": "点「搜」开门",
-	"door_close": "点「搜」关门",
+	"door_open": "门关 · 点搜开门",
+	"door_close": "门开 · 点搜关门",
 	"door_lock": "点「搜」锁门",
 	"door_pry": "点「搜」撬开",
 }

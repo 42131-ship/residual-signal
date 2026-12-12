@@ -53,11 +53,15 @@ func _run() -> void:
 
 	# ② 靠近 → E 关门：碰撞开启、提示变化、截图。
 	await _place(center - 34.0)
+	_check(str(_corridor._door_prompt_text).contains("门开"),
+		"an open door must state its current state (门开), got %s" % str(_corridor._door_prompt_text))
 	_check(str(_corridor._door_prompt_text).contains("关门"),
 		"prompt should offer closing, got %s" % str(_corridor._door_prompt_text))
 	await _press(KEY_E)
 	_check(not bool(door["open"]), "E did not close the door")
 	_check(not (door["shape"] as CollisionShape2D).disabled, "closed door must enable collision")
+	_check(str(_corridor._door_prompt_text).contains("门关"),
+		"a closed door must state its current state (门关), got %s" % str(_corridor._door_prompt_text))
 	_check(str(_corridor._door_prompt_text).contains("开门"),
 		"prompt should offer opening, got %s" % str(_corridor._door_prompt_text))
 	await _capture("%s_closed" % _prefix)

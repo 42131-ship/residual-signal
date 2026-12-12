@@ -256,7 +256,7 @@ def _build_cjk_atlas(ink: tuple[int, int, int]) -> int:
         "advance": CJK_ADVANCE,
         "columns": CJK_COLUMNS,
         "characters": glyph_map,
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    }, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
     print(f"CJK 字形: {len(characters)} 个 · 兜底字 {fell_back} · 中文步进 {CJK_ADVANCE}px · "
           f"墨迹最大 {widest}x{tallest} · 被缩小的字 {shrunk}")
     if widest > CJK_MAX_INK_W or tallest > CJK_MAX_INK_H:
